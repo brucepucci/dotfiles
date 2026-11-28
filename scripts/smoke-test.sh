@@ -249,7 +249,7 @@ grep -qF "set -g window-status-current-format ' | #I:#W#{?window_flags,#{window_
 [[ ! -e "$NEWHOME/.zsh/secrets.zsh" ]] || die "~/.zsh/secrets.zsh was applied"
 ok "full tree rendered, diff empty, no secrets applied"
 
-step "Ptyxis palette and Pi permissions"
+step "Ptyxis palette and Pi settings"
 python3 - "$SOURCE" "$NEWHOME" <<'PY'
 import configparser, json, subprocess, sys
 from pathlib import Path
@@ -268,10 +268,15 @@ pi = home / '.pi/agent'
 assert json.loads((pi / 'extensions/pi-permission-system/config.json').read_text()) == {
     'debugLog': False, 'permissionReviewLog': True,
 }
-if sys.platform == 'linux':
-    assert json.loads((pi / 'settings.json').read_text())['defaultProvider'] == 'openai'
+settings = json.loads((pi / 'settings.json').read_text())
+assert settings['defaultProvider'] == 'openai-codex'
+assert settings['defaultModel'] == 'gpt-6.2-sol'
+assert settings['defaultThinkingLevel'] == 'high'
+assert settings['enabledModels'] == [
+    'openai-codex/gpt-6-luna', 'openai-codex/gpt-6.2-sol', 'openai-codex/gpt-6.2-astra',
+]
 PY
-ok "palette matches the resolver; Pi uses portable settings"
+ok "palette matches the resolver; Pi models are scoped to Codex"
 
 step "local skills: auto-discovery links and repeat apply"
 python3 "$SOURCE/scripts/test-pi-skills.py"

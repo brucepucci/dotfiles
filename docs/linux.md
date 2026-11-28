@@ -25,8 +25,8 @@ Linux-specific changes off `main`.
 | `dot_zshrc.tmpl` banner | fastfetch's own os-release logo | + Bazzite's ASCII when `/usr/share/ublue-os/bazzite/logo.txt` exists | probed |
 
 The core editor, shell, tmux, and theme configuration still come from
-`main`. On Linux, Pi defaults to the `openai` provider used by current Pi
-for ChatGPT sign-in. The local skills checkout is optional on this branch.
+`main`. Pi defaults to the `openai-codex` provider for ChatGPT/Codex
+sign-in. The local skills checkout is optional on this branch.
 
 ## The terminal: Ptyxis instead of Ghostty
 
