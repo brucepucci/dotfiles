@@ -18,7 +18,7 @@ The pieces, kept deliberately separate:
 | The chezmoi-runbook skill | `.agents/skills/chezmoi-runbook/SKILL.md` (`/skill:chezmoi-runbook`) | **repo-local only — never installed to HOME** |
 | The provider-usage extension | `dot_pi/agent/extensions/provider-usage.ts` → `~/.pi/agent/extensions/provider-usage.ts` | **yes — plain static file** |
 | The title-screen extension | `dot_pi/agent/extensions/title-screen.ts` → `~/.pi/agent/extensions/title-screen.ts` | **yes — plain static file** |
-| The permission-system package | `"packages"` in `dot_pi/agent/settings.json.tmpl` + `dot_pi/agent/extensions/pi-permission-system/config.json` → policy config | **yes — entry in the template; config a plain static file** |
+| The permission-system package | `"packages"` in `dot_pi/agent/settings.json.tmpl` + `dot_pi/agent/extensions/private_pi-permission-system/config.json` → policy config | **yes — entry in the template; config a plain static file** |
 | The subagents package | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes — entry only; npm payload unmanaged** |
 | Provider credentials | ChatGPT/Codex (default) via `/login`; Z.ai as an alternative via `ZAI_API_KEY` in `~/.zsh/secrets.zsh` or `/login` | **no — credentials are secrets, never in the repo** |
 
@@ -152,9 +152,50 @@ For the permission system, three distinct pieces, only two of them managed:
 | The policy config | `~/.pi/agent/extensions/pi-permission-system/config.json`, source `dot_pi/agent/extensions/private_pi-permission-system/config.json` | **yes — plain static file** |
 | The package payload | `~/.pi/agent/npm/…`, installed by `pi install npm:@gotgenes/pi-permission-system` | **no — npm's tree, ignored** |
 
-Auto-approve is off by default and is a per-session choice: start with
-`pi --auto-approve` or run `/permission-system:auto-approve on` in Pi.
-The old `yoloMode` config key is ignored and triggers a warning.
+### Approval defaults
+
+The [managed policy](../dot_pi/agent/extensions/private_pi-permission-system/config.json)
+starts read-first. `ask` is the fallback for anything that isn't explicitly allowed.
+
+| Action | Default |
+|---|---|
+| Built-in read, search, and list tools in Pi's working directory | Allow, except protected paths |
+| Built-in reads of installed skills and supporting files | Allow via Pi's built-in resource locations and `~/.agents/skills/`, including the symlink spelling used by discovery. Reading a skill doesn't approve its scripts or tool calls. |
+| Built-in reads elsewhere | Ask, except the extension's built-in allowances for Pi infrastructure |
+| File creation and edits, tests/builds, Git staging/commits, publishing, installs, `chezmoi apply`, and destructive commands | Ask. No general shell, interpreter, or task-runner allowance. |
+| Direct access to `~/.ssh/`, Pi auth/OAuth stores at the standard location, `~/.zsh/secrets.zsh`, and real `.env` files | Deny. `.pub` paths and `.env.example`, `.env.sample`, and `.env.template` are exempt from the credential deny; the normal directory and write checks still apply. |
+
+The only shell allowances are exact command forms (no wildcard flags or path arguments):
+
+```sh
+git --no-optional-locks -c core.fsmonitor=false status
+git --no-optional-locks -c core.fsmonitor=false status --short
+git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv
+git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached
+git --no-pager log --oneline -10
+```
+
+`path_write` asks for writes in any directory, including literal shell output
+redirections; it is also the approval check for the built-in `write` tool.
+`edit` explicitly asks on its tool surface. Keep the write check in place if
+adding shell allowances, and review sensitive-path rules in both directions.
+
+Use `y` to approve once (twice with the default confirmation setting). Session
+approval can grant a wider pattern; don't use it as the default. Add lasting
+exceptions deliberately to the source policy after reviewing their scope.
+Auto-approve stays off by default. `--auto-approve` and
+`/permission-system:auto-approve on` opt out of prompts for that session, not
+of explicit denies. The old `yoloMode` config key is ignored.
+
+**This is an approval gate, not a sandbox.** Start Pi in the intended checkout,
+not `$HOME`: the read boundary is the working directory, not the Git root.
+Path rules inspect named access, not every file a recursive search, Git, or an
+approved subprocess might open. Assume the Git checkout and its local Git
+configuration are trusted when using the allowed inspection commands. Use
+actual isolation for untrusted code or when credentials must be inaccessible.
+Trusted project policy, local overrides, and agent-specific rules can change
+these defaults. For verification and rollout, see
+[Change the Pi approval policy](developing.md#change-the-pi-approval-policy).
 
 On a **fresh machine**, `chezmoi apply` writes the entry but not the
 payload — pi auto-installs missing *project* packages at startup, never

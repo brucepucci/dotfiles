@@ -1,4 +1,56 @@
 {
   "debugLog": false,
-  "permissionReviewLog": true
+  "permissionReviewLog": true,
+  "permission": {
+    "*": "ask",
+    "read": "allow",
+    "grep": "allow",
+    "find": "allow",
+    "ls": "allow",
+    "write": "allow",
+    "edit": "ask",
+    "skill": "allow",
+    "external_directory_read": {
+      "*": "ask",
+      "~/.agents/skills": "allow",
+      "~/.agents/skills/*": "allow"
+    },
+    "external_directory_write": "allow",
+    "path_read": {
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "allow",
+      "*.env.sample": "allow",
+      "*.env.template": "allow",
+      "~/.zsh/secrets.zsh": "deny",
+      "~/.pi/agent/auth.json": "deny",
+      "~/.pi/agent/mcp-oauth": "deny",
+      "~/.pi/agent/mcp-oauth/*": "deny",
+      "~/.ssh": "deny",
+      "~/.ssh/*": "deny",
+      "~/.ssh/*.pub": "allow"
+    },
+    "path_write": {
+      "*": "ask",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*.env.example": "ask",
+      "*.env.sample": "ask",
+      "*.env.template": "ask",
+      "~/.zsh/secrets.zsh": "deny",
+      "~/.pi/agent/auth.json": "deny",
+      "~/.pi/agent/mcp-oauth": "deny",
+      "~/.pi/agent/mcp-oauth/*": "deny",
+      "~/.ssh": "deny",
+      "~/.ssh/*": "deny",
+      "~/.ssh/*.pub": "ask"
+    },
+    "bash": {
+      "git --no-optional-locks -c core.fsmonitor=false status": "allow",
+      "git --no-optional-locks -c core.fsmonitor=false status --short": "allow",
+      "git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv": "allow",
+      "git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached": "allow",
+      "git --no-pager log --oneline -10": "allow"
+    }
+  }
 }

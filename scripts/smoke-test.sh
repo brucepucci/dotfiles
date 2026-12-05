@@ -1672,4 +1672,12 @@ then
 fi
 ok "997 mapping, gamma threshold, OSC formats, typeahead all correct"
 
+step "Pi permission policy"
+PERMISSIONS_HOME="$(cd "$NEWHOME" && pwd -P)"
+env -i HOME="$PERMISSIONS_HOME" PATH="$PATH" TMPDIR="$WORK" \
+  PI_CODING_AGENT_DIR="$PERMISSIONS_HOME/.pi/agent" ${PI_PACKAGE_DIR:+"PI_PACKAGE_DIR=$PI_PACKAGE_DIR"} \
+  node "$SOURCE/scripts/test-pi-permissions.mjs" "$PERMISSIONS_HOME" \
+  "${PI_PERMISSION_EXTENSION_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gotgenes/pi-permission-system}" \
+  || die "Pi permission policy harness failed"
+
 printf '\nALL PASS\n'
