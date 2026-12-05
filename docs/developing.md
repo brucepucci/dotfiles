@@ -166,8 +166,9 @@ the result the way real sessions do. It covers:
   resolved read-only skill roots tracking selection and deselection. With Pi
   and the permission extension installed locally, the real gate handles fixture
   calls for allowed reads, skill symlinks, credential denials under a symlinked
-  HOME, edit/write approval, and exact Git inspection both with and without
-  `--no-lazy-fetch`. No tool bodies or model requests run.
+  HOME, edit/write approval, and Git inspection: only the two exact offline
+  forms are allowed, while working-tree forms require approval even offline.
+  No tool bodies or model requests run.
 - retirement of the experimental global grilling copies, former global
   runbook skill, code review skill, and
   package-update prompt extension: apply removes installed copies on upgrades
@@ -321,8 +322,9 @@ Edit `dot_pi/agent/extensions/private_pi-permission-system/config.json.tmpl` and
 keep [the approval defaults](pi.md#approval-defaults) in step. The Node helper
 `scripts/pi-credential-paths.mjs` renders the same credential denials for both
 path surfaces, including the resolved locations. Favor built-in read tools
-and exact command forms over broad shell globs, and keep Git inspection
-forms offline with `--no-lazy-fetch`. Add a regression case in
+and exact command forms over broad shell globs. Keep allowlisted Git forms
+offline with `--no-lazy-fetch` and avoid working-tree inspection, which can run
+clean filters. Add a regression case in
 `scripts/test-pi-permissions.mjs` when changing the boundary.
 
 Run `scripts/smoke-test.sh` with the permission extension installed to check

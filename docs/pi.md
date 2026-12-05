@@ -168,15 +168,15 @@ starts read-first. `ask` is the fallback for anything that isn't explicitly allo
 The only shell allowances are exact command forms (no wildcard flags or path arguments):
 
 ```sh
-git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status
-git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status --short
-git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv
 git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached
 git --no-lazy-fetch --no-pager log --oneline -10
 ```
 
 `--no-lazy-fetch` keeps inspection from silently fetching missing objects in a
 partial clone. A command that needs a missing object may fail instead.
+`git status` (including `--short`) and unstaged `git diff` still ask, even with
+`--no-lazy-fetch`: inspecting the working tree can invoke clean filters, such
+as Git LFS, that write local objects.
 
 The credential rules retain their `~/` spellings and also deny the locations
 resolved at apply time, so a symlinked HOME doesn't weaken the denial. If you

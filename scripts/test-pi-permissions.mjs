@@ -31,9 +31,21 @@ for (const location of [".ssh", ".ssh/*", ".pi/agent/auth.json", ".pi/agent/mcp-
 		assert.equal(permission.path_write[pattern], "deny", `missing write deny for ${pattern}`);
 	}
 }
-for (const [command, decision] of Object.entries(permission.bash)) {
-	if (decision === "allow") assert.ok(command.startsWith("git --no-lazy-fetch "), `unsafe shell allow: ${command}`);
-}
+const worktreeGitArgs = [
+	"--no-optional-locks -c core.fsmonitor=false status",
+	"--no-optional-locks -c core.fsmonitor=false status --short",
+	"--no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv",
+];
+const stagedDiffArgs = "--no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached";
+const readOnlyGitArgs = [stagedDiffArgs, "--no-pager log --oneline -10"];
+const offlineGit = (args) => `git --no-lazy-fetch ${args}`;
+const allowedGit = readOnlyGitArgs.map(offlineGit);
+const askingGit = [
+	...worktreeGitArgs.map(offlineGit), // Worktree inspection can run clean filters even offline.
+	...[...worktreeGitArgs, ...readOnlyGitArgs].map((args) => `git ${args}`),
+];
+const bashAllows = Object.keys(permission.bash).filter((command) => permission.bash[command] === "allow");
+assert.deepEqual(bashAllows.sort(), [...allowedGit].sort(), "only offline staged diff and log are allowed");
 
 const manifest = join(extensionDir, "package.json");
 if (!existsSync(manifest) || !existsSync(join(PI_PACKAGE_DIR, "dist/index.js"))) {
@@ -84,15 +96,7 @@ const emit = async (type, input = {}) => {
 
 await emit("session_start", { reason: "startup" });
 try {
-	const previousGitForms = [
-		"git --no-optional-locks -c core.fsmonitor=false status",
-		"git --no-optional-locks -c core.fsmonitor=false status --short",
-		"git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv",
-		"git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached",
-		"git --no-pager log --oneline -10",
-	];
-	const offlineGitForms = previousGitForms.map((command) => command.replace("git ", "git --no-lazy-fetch "));
-	const status = offlineGitForms[1];
+	const stagedDiff = offlineGit(stagedDiffArgs);
 	const cases = [
 		["allow", "read", { path: "notes.md" }],
 		["allow", "grep", { path: ".", pattern: "fixture" }],
@@ -101,16 +105,16 @@ try {
 		["allow", "read", { path: join(skill, "SKILL.md") }],
 		["allow", "read", { path: join(skill, "reference.md") }],
 		["allow", "read", { path: realpathSync.native(join(skill, "reference.md")) }],
-		...offlineGitForms.map((command) => ["allow", "bash", { command }]),
-		...previousGitForms.map((command) => ["ask", "bash", { command }]),
+		...allowedGit.map((command) => ["allow", "bash", { command }]),
+		...askingGit.map((command) => ["ask", "bash", { command }]),
 		["ask", "write", { path: "new.md", content: "new" }],
 		["ask", "edit", { path: "notes.md", edits: [{ oldText: "fake", newText: "new" }] }],
 		["ask", "write", { path: join(skill, "reference.md"), content: "new" }],
 		["ask", "read", { path: "outside-link" }],
 		["ask", "write", { path: join(outside, "notes.md"), content: "new" }],
 		["ask", "read", { path: join(home, "gh/skills/skills/in-progress/not-selected/SKILL.md") }],
-		["ask", "bash", { command: `${status} > report.txt` }],
-		["ask", "bash", { command: `${status} && git add notes.md` }],
+		["ask", "bash", { command: `${stagedDiff} > report.txt` }],
+		["ask", "bash", { command: `${stagedDiff} && git add notes.md` }],
 		["ask", "bash", { command: "git push" }],
 		["ask", "bash", { command: "chezmoi apply" }],
 		["ask", "bash", { command: "npm test" }],

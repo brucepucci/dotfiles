@@ -23,9 +23,6 @@
       {{ . | toJson }}: "deny"{{ end }}
     },
     "bash": {
-      "git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status": "allow",
-      "git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status --short": "allow",
-      "git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv": "allow",
       "git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached": "allow",
       "git --no-lazy-fetch --no-pager log --oneline -10": "allow"
     }
