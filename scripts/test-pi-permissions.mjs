@@ -1,7 +1,7 @@
 // Send tool-call events to the installed permission extension. No tool, model,
 // user config, or installer runs. The package is optional (not installed in CI).
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PI_PACKAGE_DIR } from "./lib/pi-package-dir.mjs";
@@ -10,8 +10,18 @@ const [home, extensionDir] = process.argv.slice(2);
 const agentDir = join(home, ".pi/agent");
 assert.equal(process.env.HOME, home, "use the smoke test's disposable HOME");
 assert.equal(process.env.PI_CODING_AGENT_DIR, agentDir);
-const policy = JSON.parse(readFileSync(join(agentDir, "extensions/pi-permission-system/config.json"), "utf8"));
-assert.equal(policy.permission["*"], "ask");
+const { permission } = JSON.parse(readFileSync(join(agentDir, "extensions/pi-permission-system/config.json"), "utf8"));
+assert.equal(permission["*"], "ask");
+assert.equal(permission.external_directory_read, "ask", "outside reads need canonical containment or approval");
+// The extension resolves one winning rule across all path spellings. Keep
+// these deny-only (apart from the write fallback) until it can exempt targets
+// independently of their aliases. Check this even without the npm package.
+for (const [pattern, decision] of Object.entries(permission.path_read)) {
+	assert.equal(decision, "deny", `path_read ${pattern} must not override a deny`);
+}
+for (const [pattern, decision] of Object.entries(permission.path_write)) {
+	assert.equal(decision, pattern === "*" ? "ask" : "deny", `path_write ${pattern} must not override a deny`);
+}
 
 const manifest = join(extensionDir, "package.json");
 if (!existsSync(manifest) || !existsSync(join(PI_PACKAGE_DIR, "dist/index.js"))) {
@@ -60,19 +70,18 @@ try {
 	const status = "git --no-optional-locks -c core.fsmonitor=false status --short";
 	const cases = [
 		["allow", "read", { path: "notes.md" }],
-		["allow", "read", { path: ".env.example" }],
 		["allow", "grep", { path: ".", pattern: "fixture" }],
 		["allow", "find", { path: ".", pattern: "*.md" }],
 		["allow", "ls", {}],
 		["allow", "read", { path: join(skill, "SKILL.md") }],
 		["allow", "read", { path: join(skill, "reference.md") }],
+		["allow", "read", { path: realpathSync.native(join(skill, "reference.md")) }],
 		["allow", "bash", { command: status }],
 		["ask", "write", { path: "new.md", content: "new" }],
 		["ask", "edit", { path: "notes.md", edits: [{ oldText: "fake", newText: "new" }] }],
 		["ask", "write", { path: join(skill, "reference.md"), content: "new" }],
 		["ask", "read", { path: "outside-link" }],
 		["ask", "write", { path: join(outside, "notes.md"), content: "new" }],
-		["ask", "read", { path: join(home, ".ssh/custom-key.pub") }],
 		["ask", "read", { path: join(home, "gh/skills/skills/in-progress/not-selected/SKILL.md") }],
 		["ask", "bash", { command: `${status} > report.txt` }],
 		["ask", "bash", { command: `${status} && git add notes.md` }],
@@ -80,6 +89,10 @@ try {
 		["ask", "bash", { command: "chezmoi apply" }],
 		["ask", "bash", { command: "npm test" }],
 		["ask", "Agent", { task: "inspect" }],
+		["deny", "read", { path: ".env.example" }],
+		["deny", "write", { path: ".env.example", content: "new" }],
+		["deny", "read", { path: join(home, ".ssh/custom-key.pub") }],
+		["deny", "write", { path: join(home, ".ssh/custom-key.pub"), content: "new" }],
 		["deny", "read", { path: ".env.local" }],
 		["deny", "edit", { path: ".env.local", edits: [{ oldText: "fake", newText: "new" }] }],
 		["deny", "bash", { command: "head .env.local" }],
