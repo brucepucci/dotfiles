@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Expose a local skills selection through ~/.agents/skills symlinks."""
+"""Resolve a local skill selection for discovery links and Pi's approval policy."""
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 
-def skill_paths(checkout):
-    root = checkout.resolve(strict=True)
+def physical_directory(path):
+    # Match the extension's native realpath spelling on case-insensitive APFS.
+    return Path(os.fsdecode(subprocess.check_output(["/bin/pwd", "-P"], cwd=path).removesuffix(b"\n")))
+
+
+def skill_paths(root):
     manifest = root / "enabled-skills.json"
     if not manifest.resolve(strict=True).is_relative_to(root):
         raise ValueError(f"{manifest}: manifest escapes the checkout")
@@ -21,11 +26,14 @@ def skill_paths(checkout):
                 or any(part in ("", ".", "..") for part in entry.split("/"))
                 or any(char in entry for char in "*?[]{}\\")):
             raise ValueError(f"{manifest}: invalid relative skill directory: {entry!r}")
-        directory = (root / entry).resolve(strict=True)
+        directory = physical_directory(root / entry)
         if directory == root or not directory.is_relative_to(root):
             raise ValueError(f"{manifest}: expected a skill directory below the checkout: {entry!r}")
+        # Permission-system treats '*' and '?' even in absolute paths as globs.
+        if any(char in str(directory) for char in "*?"):
+            raise ValueError(f"{manifest}: resolved skill path contains a wildcard: {directory}")
         skill = directory / "SKILL.md"
-        if not directory.is_dir() or not skill.is_file() or not skill.resolve().is_relative_to(root):
+        if not skill.is_file() or not skill.resolve().is_relative_to(root):
             raise ValueError(f"{manifest}: expected an in-checkout SKILL.md in {entry!r}")
         if directory in paths:
             raise ValueError(f"{manifest}: duplicate skill directory: {entry!r}")
@@ -36,11 +44,9 @@ def skill_paths(checkout):
     return paths
 
 
-def reconcile(home):
-    checkout = home / "gh/skills"
-    # Validate the entire selection and destination before changing any links.
-    desired = {path.name: path for path in skill_paths(checkout)}
-    root = checkout.resolve(strict=True)
+def reconcile(home, checkout, root, paths):
+    # Validate the destination before changing any links.
+    desired = {path.name: path for path in paths}
     agents = home / ".agents"
     destination = agents / "skills"
     for parent in (agents, destination):
@@ -80,6 +86,13 @@ def reconcile(home):
 
 if __name__ == "__main__":
     try:
-        reconcile(Path(sys.argv[1]).absolute())
-    except (OSError, ValueError) as error:
+        home = Path(sys.argv[1]).absolute()
+        checkout = home / "gh/skills"
+        root = physical_directory(checkout)
+        paths = skill_paths(root)
+        if sys.argv[2:] == ["--read-roots"]:
+            print(json.dumps([str(path) for path in paths]))
+        else:
+            reconcile(home, checkout, root, paths)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(f"Pi skills: {error}. Check ~/gh/skills/enabled-skills.json.")

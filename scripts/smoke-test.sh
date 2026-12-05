@@ -1672,4 +1672,15 @@ then
 fi
 ok "997 mapping, gamma threshold, OSC formats, typeahead all correct"
 
+step "Pi permission policy"
+# Keep a distinct HOME spelling for the extension; its rule matcher expands ~
+# lexically while tool paths can reach the same files via the physical path.
+PERMISSIONS_HOME="$(cd "$WORK" && pwd -P)/home-alias"
+ln -s "$NEWHOME" "$PERMISSIONS_HOME"
+env -i HOME="$PERMISSIONS_HOME" PATH="$PATH" TMPDIR="$WORK" \
+  PI_CODING_AGENT_DIR="$PERMISSIONS_HOME/.pi/agent" ${PI_PACKAGE_DIR:+"PI_PACKAGE_DIR=$PI_PACKAGE_DIR"} \
+  node "$SOURCE/scripts/test-pi-permissions.mjs" "$PERMISSIONS_HOME" \
+  "${PI_PERMISSION_EXTENSION_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gotgenes/pi-permission-system}" \
+  || die "Pi permission policy harness failed"
+
 printf '\nALL PASS\n'

@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     repo.mkdir(parents=True)
     manifest = repo / "enabled-skills.json"
     target = home / ".pi/agent/settings.json"
+    policy = home / ".pi/agent/extensions/pi-permission-system/config.json"
     target.parent.mkdir(parents=True)
     # Model the previous cache-based install: apply must remove this wiring.
     target.write_text('{"skills": ["~/.cache/dotfiles/pi-skills/old/implement"]}\n')
@@ -55,6 +56,10 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
         assert (result.returncode == 0) == ok, result.stdout + result.stderr
         return result
 
+    def check_read_roots(*expected):
+        config = json.loads(policy.read_text())
+        assert config["piInfrastructureReadPaths"] == [str(p.resolve()) for p in expected]
+
     def snapshot():
         return {p.name: ("link", os.readlink(p)) if p.is_symlink()
                 else ("dir", (p / "SKILL.md").read_text()) for p in links.iterdir()}
@@ -70,20 +75,33 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     initial = snapshot()
     apply(dry_run=True)
     assert "skills" in json.loads(target.read_text()), "dry-run rewrote settings"
+    assert not policy.exists(), "dry-run installed the approval policy"
     assert snapshot() == initial, "dry-run changed discovery links"
     apply()
     assert "skills" not in json.loads(target.read_text()), "old cache wiring survived"
     assert (links / "implement").is_symlink()
     assert (links / "implement").resolve() == directory.resolve()
+    check_read_roots(directory)
     assert not (links / "not-selected").exists()
     assert not (links / "deleted").is_symlink(), "broken checkout link survived"
     preserved()
     before = target.read_bytes()
+    policy_before = policy.read_bytes()
     first = snapshot()
     inode = (links / "implement").lstat().st_ino
     apply()
     assert snapshot() == first and target.read_bytes() == before
+    assert policy.read_bytes() == policy_before
     assert (links / "implement").lstat().st_ino == inode, "unchanged link rewritten"
+
+    # On case-insensitive APFS the gate compares the filesystem spelling.
+    alternate = selected.upper()
+    if (repo / alternate).is_dir():
+        manifest.write_text(json.dumps([alternate]))
+        apply()
+        assert snapshot() == first
+        check_read_roots(directory)
+        manifest.write_text(json.dumps([selected]))
 
     # Adopt/repair an existing relative checkout link without making a copy.
     (links / "implement").unlink()
@@ -92,8 +110,10 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     apply()
     assert (links / "implement").readlink() == directory.resolve()
     assert (links / "grill-me").resolve() == other.resolve()
+    check_read_roots(directory, other)
     manifest.write_text(json.dumps(["skills/productivity/grill-me"]))
     apply()
+    check_read_roots(other)
     assert not (links / "implement").is_symlink()
     assert skill.is_file(), "deselection deleted source content"
 
@@ -118,6 +138,7 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
         result = apply(ok=False)
         assert "Pi skills:" in result.stderr, result.stderr
         assert target.read_bytes() == before and snapshot() == stable
+        assert policy.read_bytes() == policy_before
     manifest.write_text("not JSON")
     apply(ok=False)
     assert snapshot() == stable
@@ -171,6 +192,7 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     apply()
     assert not (links / "implement").is_symlink()
     preserved()
+    check_read_roots()
     assert skill.is_file(), "empty selection deleted source content"
 
     # Refuse symlinked discovery parents instead of writing/pruning another tree.
@@ -187,4 +209,4 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     agents.unlink()
     (home / "saved-agents").rename(agents)
     preserved()
-    print("  ok  skill links: selection, migration, live edits, dry-run, empty list, safe failures and ownership")
+    print("  ok  skill links and read roots: selection, migration, live edits, dry-run, empty list, safe failures and ownership")
