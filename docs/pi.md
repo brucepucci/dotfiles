@@ -168,12 +168,20 @@ starts read-first. `ask` is the fallback for anything that isn't explicitly allo
 The only shell allowances are exact command forms (no wildcard flags or path arguments):
 
 ```sh
-git --no-optional-locks -c core.fsmonitor=false status
-git --no-optional-locks -c core.fsmonitor=false status --short
-git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv
-git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached
-git --no-pager log --oneline -10
+git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status
+git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status --short
+git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv
+git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached
+git --no-lazy-fetch --no-pager log --oneline -10
 ```
+
+`--no-lazy-fetch` keeps inspection from silently fetching missing objects in a
+partial clone. A command that needs a missing object may fail instead.
+
+The credential rules retain their `~/` spellings and also deny the locations
+resolved at apply time, so a symlinked HOME doesn't weaken the denial. If you
+relocate one of these stores, reapply from the repo and `/reload` Pi to refresh
+the resolved paths.
 
 `path_write` asks for writes in any directory, including literal shell output
 redirections; it is also the approval check for the built-in `write` tool.

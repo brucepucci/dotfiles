@@ -1,3 +1,4 @@
+{{- $denies := output "node" (joinPath .chezmoi.sourceDir "scripts" "pi-credential-paths.mjs") .chezmoi.destDir | fromJson -}}
 {
   "debugLog": false,
   "permissionReviewLog": true,
@@ -14,32 +15,19 @@
     "external_directory_read": "ask",
     "external_directory_write": "allow",
     "path_read": {
-      "*.env": "deny",
-      "*.env.*": "deny",
-      "~/.zsh/secrets.zsh": "deny",
-      "~/.pi/agent/auth.json": "deny",
-      "~/.pi/agent/mcp-oauth": "deny",
-      "~/.pi/agent/mcp-oauth/*": "deny",
-      "~/.ssh": "deny",
-      "~/.ssh/*": "deny"
+      {{ range $i, $pattern := $denies }}{{ if $i }},
+      {{ end }}{{ $pattern | toJson }}: "deny"{{ end }}
     },
     "path_write": {
-      "*": "ask",
-      "*.env": "deny",
-      "*.env.*": "deny",
-      "~/.zsh/secrets.zsh": "deny",
-      "~/.pi/agent/auth.json": "deny",
-      "~/.pi/agent/mcp-oauth": "deny",
-      "~/.pi/agent/mcp-oauth/*": "deny",
-      "~/.ssh": "deny",
-      "~/.ssh/*": "deny"
+      "*": "ask"{{ range $denies }},
+      {{ . | toJson }}: "deny"{{ end }}
     },
     "bash": {
-      "git --no-optional-locks -c core.fsmonitor=false status": "allow",
-      "git --no-optional-locks -c core.fsmonitor=false status --short": "allow",
-      "git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv": "allow",
-      "git --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached": "allow",
-      "git --no-pager log --oneline -10": "allow"
+      "git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status": "allow",
+      "git --no-lazy-fetch --no-optional-locks -c core.fsmonitor=false status --short": "allow",
+      "git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv": "allow",
+      "git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached": "allow",
+      "git --no-lazy-fetch --no-pager log --oneline -10": "allow"
     }
   }
 }

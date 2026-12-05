@@ -165,9 +165,9 @@ the result the way real sessions do. It covers:
 - the Pi approval policy: installed JSON is checked on every run, including
   resolved read-only skill roots tracking selection and deselection. With Pi
   and the permission extension installed locally, the real gate handles fixture
-  calls for allowed reads, skill symlinks, credential denials, edit/write
-  approval, and exact shell inspection versus side-effecting commands. No tool
-  bodies or model requests run.
+  calls for allowed reads, skill symlinks, credential denials under a symlinked
+  HOME, edit/write approval, and exact Git inspection both with and without
+  `--no-lazy-fetch`. No tool bodies or model requests run.
 - retirement of the experimental global grilling copies, former global
   runbook skill, code review skill, and
   package-update prompt extension: apply removes installed copies on upgrades
@@ -318,9 +318,12 @@ chezmoi diff && chezmoi apply
 ### Change the Pi approval policy
 
 Edit `dot_pi/agent/extensions/private_pi-permission-system/config.json.tmpl` and
-keep [the approval defaults](pi.md#approval-defaults) in step. Favor built-in
-read tools and exact command forms over broad shell globs. Add a regression
-case in `scripts/test-pi-permissions.mjs` when changing the boundary.
+keep [the approval defaults](pi.md#approval-defaults) in step. The Node helper
+`scripts/pi-credential-paths.mjs` renders the same credential denials for both
+path surfaces, including the resolved locations. Favor built-in read tools
+and exact command forms over broad shell globs, and keep Git inspection
+forms offline with `--no-lazy-fetch`. Add a regression case in
+`scripts/test-pi-permissions.mjs` when changing the boundary.
 
 Run `scripts/smoke-test.sh` with the permission extension installed to check
 behavior (the test reports a skip if the package is missing; it never installs
