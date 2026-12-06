@@ -1673,8 +1673,7 @@ fi
 ok "997 mapping, gamma threshold, OSC formats, typeahead all correct"
 
 step "Pi permission policy"
-# Keep a distinct HOME spelling for the extension; its rule matcher expands ~
-# lexically while tool paths can reach the same files via the physical path.
+# Exercise credential rules using both the symlinked HOME and its physical path.
 PERMISSIONS_HOME="$(cd "$WORK" && pwd -P)/home-alias"
 ln -s "$NEWHOME" "$PERMISSIONS_HOME"
 env -i HOME="$PERMISSIONS_HOME" PATH="$PATH" TMPDIR="$WORK" \

@@ -1,0 +1,58 @@
+{
+  "permissionReviewLog": true,
+  "permission": {
+    "*": "ask",
+    "read": "allow",
+    "grep": "allow",
+    "find": "allow",
+    "ls": "allow",
+    "skill": "allow",
+    "external_directory_read": "allow",
+    "write": "ask",
+    "edit": "ask",
+    "path_read": {
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*/.ssh": "deny",
+      "*/.ssh/*": "deny",
+      "*/.pi/agent/auth.json": "deny",
+      "*/.pi/agent/mcp-oauth": "deny",
+      "*/.pi/agent/mcp-oauth/*": "deny",
+      "*/.zsh/secrets.zsh": "deny"
+    },
+    "path_write": {
+      "*": "ask",
+      "*.env": "deny",
+      "*.env.*": "deny",
+      "*/.ssh": "deny",
+      "*/.ssh/*": "deny",
+      "*/.pi/agent/auth.json": "deny",
+      "*/.pi/agent/mcp-oauth": "deny",
+      "*/.pi/agent/mcp-oauth/*": "deny",
+      "*/.zsh/secrets.zsh": "deny"
+    },
+    "bash": {
+      "cat *": "allow",
+      "grep *": "allow",
+      "head *": "allow",
+      "ls *": "allow",
+      "pwd": "allow",
+      "rg *": "allow",
+      "rg *--pre *": "ask",
+      "rg *--pre=*": "ask",
+      "rg *--hostname-bin*": "ask",
+      "stat *": "allow",
+      "tail *": "allow",
+      "wc *": "allow",
+      "git status": "allow",
+      "git status --short": "allow",
+      "git status -sb": "allow",
+      "git diff": "allow",
+      "git diff --cached": "allow",
+      "git diff --stat": "allow",
+      "git log": "allow",
+      "git log --oneline": "allow",
+      "git log --oneline -10": "allow"
+    }
+  }
+}
