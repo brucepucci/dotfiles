@@ -155,14 +155,20 @@ For the permission system, three distinct pieces, only two of them managed:
 ### Approval defaults
 
 Edit the [global policy file](../dot_pi/agent/extensions/private_pi-permission-system/config.json)
-for lasting changes. It is plain JSON, with no templates or per-skill grants.
+for lasting changes. The `$schema` entry helps editors that support JSON
+schemas offer completion and validation; it does not change Pi's policy.
 
 | Action | Default |
 |---|---|
 | Read, search, or list local files inside or outside the project, including skills and supporting files | Allow, except protected paths. Reading a skill does not approve its commands. |
 | Common shell readers and ordinary Git inspection (`git status`, `git diff`, `git log`) | Allow the forms listed in the policy. Other commands ask. |
 | Create, edit, or delete files; redirect shell output to a literal file; run tests, builds, installs, or Git writes | Ask, even inside the project. |
-| Direct access to listed credential paths | Deny both reads and writes. The SSH directory is covered in full, as are `.env` samples. Add relocated credential paths to both deny lists yourself. |
+| Direct access to listed credential paths | Deny both reads and writes. This includes files under `.ssh/` and `.env` samples that match the listed patterns. |
+
+Credential denials cover the spellings listed in the policy. If a credential
+store is relocated or your Mac uses a different on-disk spelling (for example,
+`.ENV` instead of `.env`), add an explicit deny in both `path_read` and
+`path_write`.
 
 Use `y` to approve once (twice with the default confirmation setting). Session
 approvals expire with the session. We keep a single policy by convention:
@@ -216,8 +222,8 @@ Pi auto-discovery (also visible to other agents using this directory)
 Pi discovers `~/.agents/skills/`, **not `~/.skills/`**. There is no explicit
 `skills` list in Pi settings, no copied payload, and no cache in this setup.
 The local [brucepucci/skills](https://github.com/brucepucci/skills) fork owns
-content and selection; dotfiles reconciles its symlinks and renders the selected
-roots into the read-only approval policy.
+content and selection; dotfiles reconciles its symlinks. Skill files follow the
+[global read policy](#approval-defaults), with no per-skill approval rules.
 [mattpocock/skills](https://github.com/mattpocock/skills) is the fork's upstream,
 merged deliberately rather than fetched during apply. `find-skills` is no longer
 selected or installed.
