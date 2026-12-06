@@ -142,11 +142,8 @@ dot_pi/agent/              # keybindings.json — word navigation/deletion defau
                             # re-installed on every session switch;
                             # /builtin-header restores pi's own header);
                             # extensions/private_pi-permission-system/
-                            # config.json.tmpl — policy + selected skill read
-                            # roots for the npm-installed permission gate
-                            # (settings.json "packages"; its payload under
-                            # ~/.pi/agent/npm comes from `pi install`,
-                            # unmanaged)
+                            # config.json — global approval policy, copied as-is
+                            # for the npm-installed permission gate (docs/pi.md)
 run_before_90-skill-links.sh.tmpl # every apply runs scripts/pi-skills.py:
                             # ~/gh/skills/enabled-skills.json selects symlinks
                             # in ~/.agents/skills/ for auto-discovery;
@@ -258,10 +255,9 @@ muscle memory. Do not "tidy" them. Two intentional quirks:
 `enabled-skills.json` lists relative skill directories. Every apply runs
 `scripts/pi-skills.py` before writing files: validate the whole selection, then
 reconcile checkout-owned symlinks in `~/.agents/skills/`. Pi auto-discovers that
-shared directory; its settings contain no `skills` paths. The permission policy
-renders read-only grants for the same selection's resolved roots. Deselection
-removes those grants and checkout-owned links (including dangling links), never
-content.
+shared directory; its settings contain no `skills` paths. Skill reads use the
+same global policy as other reads. Deselection removes checkout-owned links
+(including dangling links), never content.
 Unrelated skills and locks are preserved; a conflicting unrelated name fails
 without changing links. Invalid manifests, missing files, duplicate directories
 or discovery names, and escaping/glob paths also fail before changes. `[]` removes

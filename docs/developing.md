@@ -162,13 +162,11 @@ the result the way real sessions do. It covers:
   Git/npx calls are rejected, and no payloads are copied;
   Pi's real resource loader checks collision-free selected/unselected global
   discovery alongside the local runbook
-- the Pi approval policy: installed JSON is checked on every run, including
-  resolved read-only skill roots tracking selection and deselection. With Pi
-  and the permission extension installed locally, the real gate handles fixture
-  calls for allowed reads, skill symlinks, credential denials under a symlinked
-  HOME, edit/write approval, and Git inspection: only the two exact offline
-  forms are allowed, while working-tree forms require approval even offline.
-  No tool bodies or model requests run.
+- the Pi approval policy: installed JSON is checked against the plain source.
+  With Pi and the permission extension installed locally, fixture calls cover
+  local and outside reads, skill symlinks, credential denials under both HOME
+  spellings, ordinary Git inspection, and prompts for writes, deletes, and
+  literal shell output redirects. No tool bodies or model requests run.
 - retirement of the experimental global grilling copies, former global
   runbook skill, code review skill, and
   package-update prompt extension: apply removes installed copies on upgrades
@@ -318,13 +316,10 @@ chezmoi diff && chezmoi apply
 
 ### Change the Pi approval policy
 
-Edit `dot_pi/agent/extensions/private_pi-permission-system/config.json.tmpl` and
-keep [the approval defaults](pi.md#approval-defaults) in step. The Node helper
-`scripts/pi-credential-paths.mjs` renders the same credential denials for both
-path surfaces, including the resolved locations. Favor built-in read tools
-and exact command forms over broad shell globs. Keep allowlisted Git forms
-offline with `--no-lazy-fetch` and avoid working-tree inspection, which can run
-clean filters. Add a regression case in
+Edit `dot_pi/agent/extensions/private_pi-permission-system/config.json`, the
+only policy file we maintain, and keep [the approval defaults](pi.md#approval-defaults)
+in step. Keep credential denials in both `path_read` and `path_write`, after
+`path_write`'s `*` fallback. Add a regression case in
 `scripts/test-pi-permissions.mjs` when changing the boundary.
 
 Run `scripts/smoke-test.sh` with the permission extension installed to check
@@ -358,10 +353,9 @@ a deleted directory still listed is an error, not automatic deselection.
 `run_before_90-skill-links.sh.tmpl` runs `scripts/pi-skills.py` on every apply,
 using the destination HOME (not the process HOME). It validates the entire manifest
 and destination before reconciling symlinks in `~/.agents/skills/`. Pi discovers
-that shared directory automatically; its settings have no `skills` list. The
-approval policy template reads the same validated selection to render canonical
-skill roots for read-only tools. Each link uses the selected directory's basename
-and points into the checkout. Missing checkout/manifest/files, escaping or glob
+that shared directory automatically; its settings have no `skills` list. Each
+link uses the selected directory's basename and points into the checkout.
+Missing checkout/manifest/files, escaping or glob
 paths, duplicate directories, hidden or duplicate discovery names
 (case-insensitive), and unrelated-name collisions fail before changing any links
 or managed files. Discovery parents must be real
@@ -370,10 +364,9 @@ directories, not symlinks. Pi remains responsible for skill frontmatter validati
 Ownership is the symlink target: only links pointing inside `~/gh/skills` are
 updated or removed, including dangling links after source deletion. Real skill
 directories, foreign symlinks, and CLI locks stay untouched. `[]` removes all
-checkout-owned links and their read grants, not source content. Other agents
-using this shared directory see the same selection. `chezmoi diff`/`--dry-run`
-can show policy changes but won't run the link hook; a successful apply reports
-changed link names.
+checkout-owned links, not source content. Other agents using this shared
+directory see the same selection. `chezmoi diff`/`--dry-run` won't run the link
+hook; a successful apply reports changed link names.
 
 Editing selected content or supporting files, even without committing, requires
 only `/reload`; apply is needed only when selection changes. Apply never clones,

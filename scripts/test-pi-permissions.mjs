@@ -12,40 +12,15 @@ const agentDir = join(home, ".pi/agent");
 assert.equal(process.env.HOME, home, "preserve the smoke test's HOME alias");
 assert.notEqual(home, physicalHome, "use both HOME spellings in the fixture");
 assert.equal(process.env.PI_CODING_AGENT_DIR, agentDir);
-const { permission } = JSON.parse(readFileSync(join(agentDir, "extensions/pi-permission-system/config.json"), "utf8"));
+const installed = readFileSync(join(agentDir, "extensions/pi-permission-system/config.json"), "utf8");
+const source = new URL("../dot_pi/agent/extensions/private_pi-permission-system/config.json", import.meta.url);
+assert.equal(installed, readFileSync(source, "utf8"), "policy must be installed without rendering");
+const { permission } = JSON.parse(installed);
 assert.equal(permission["*"], "ask");
-assert.equal(permission.external_directory_read, "ask", "outside reads need canonical containment or approval");
-// The extension resolves one winning rule across all path spellings. Keep
-// these deny-only (apart from the write fallback) until it can exempt targets
-// independently of their aliases. Check this even without the npm package.
-for (const [pattern, decision] of Object.entries(permission.path_read)) {
-	assert.equal(decision, "deny", `path_read ${pattern} must not override a deny`);
-}
-for (const [pattern, decision] of Object.entries(permission.path_write)) {
-	assert.equal(decision, pattern === "*" ? "ask" : "deny", `path_write ${pattern} must not override a deny`);
-}
-for (const location of [".ssh", ".ssh/*", ".pi/agent/auth.json", ".pi/agent/mcp-oauth", ".pi/agent/mcp-oauth/*", ".zsh/secrets.zsh"]) {
-	for (const root of ["~", physicalHome]) {
-		const pattern = join(root, location);
-		assert.equal(permission.path_read[pattern], "deny", `missing read deny for ${pattern}`);
-		assert.equal(permission.path_write[pattern], "deny", `missing write deny for ${pattern}`);
-	}
-}
-const worktreeGitArgs = [
-	"--no-optional-locks -c core.fsmonitor=false status",
-	"--no-optional-locks -c core.fsmonitor=false status --short",
-	"--no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv",
-];
-const stagedDiffArgs = "--no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached";
-const readOnlyGitArgs = [stagedDiffArgs, "--no-pager log --oneline -10"];
-const offlineGit = (args) => `git --no-lazy-fetch ${args}`;
-const allowedGit = readOnlyGitArgs.map(offlineGit);
-const askingGit = [
-	...worktreeGitArgs.map(offlineGit), // Worktree inspection can run clean filters even offline.
-	...[...worktreeGitArgs, ...readOnlyGitArgs].map((args) => `git ${args}`),
-];
-const bashAllows = Object.keys(permission.bash).filter((command) => permission.bash[command] === "allow");
-assert.deepEqual(bashAllows.sort(), [...allowedGit].sort(), "only offline staged diff and log are allowed");
+assert.equal(permission.external_directory_read, "allow");
+// Last matching pattern wins: put the write fallback before the shared denies.
+assert.ok(Object.values(permission.path_read).every((action) => action === "deny"));
+assert.deepEqual(Object.entries(permission.path_write), [["*", "ask"], ...Object.entries(permission.path_read)]);
 
 const manifest = join(extensionDir, "package.json");
 if (!existsSync(manifest) || !existsSync(join(PI_PACKAGE_DIR, "dist/index.js"))) {
@@ -58,6 +33,8 @@ const { loadExtensions } = await import(pathToFileURL(join(PI_PACKAGE_DIR, "dist
 const cwd = join(physicalHome, "permission-fixtures/project");
 const outside = join(home, "permission-fixtures/other");
 const skill = join(home, ".agents/skills/code-review"); // real symlink made by apply
+const unselectedSkill = join(home, "gh/skills/skills/in-progress/not-selected/SKILL.md");
+assert.ok(existsSync(unselectedSkill));
 const credentialFiles = [
 	".ssh/custom-key", ".zsh/secrets.zsh", ".pi/agent/auth.json", ".pi/agent/mcp-oauth/provider/token.json",
 ];
@@ -96,28 +73,32 @@ const emit = async (type, input = {}) => {
 
 await emit("session_start", { reason: "startup" });
 try {
-	const stagedDiff = offlineGit(stagedDiffArgs);
+	const allowedShell = [
+		"cat notes.md", `cat '${join(outside, "notes.md")}'`, "rg fixture .", `rg fixture '${outside}'`,
+		"ls -la", "git status --short", "git diff", "git diff --cached", "git log --oneline -10",
+	];
+	const askingShell = [
+		"cat notes.md > report.txt", `cat notes.md >> '${join(outside, "notes.md")}'`,
+		"rm notes.md", "rm -rf .", "find . -name '*.md' -delete", "sed -i '' 's/fake/real/' notes.md",
+		"rg --pre sh fixture .", "rg --pre=sh fixture .", "rg --hostname-bin=tool fixture .",
+		"git diff --output=report.txt", "git log --output=report.txt", "git diff && git add notes.md",
+		"git commit -m test", "git push", "chezmoi apply", "npm test",
+	];
 	const cases = [
 		["allow", "read", { path: "notes.md" }],
-		["allow", "grep", { path: ".", pattern: "fixture" }],
-		["allow", "find", { path: ".", pattern: "*.md" }],
-		["allow", "ls", {}],
+		["allow", "read", { path: "outside-link" }],
+		["allow", "grep", { path: outside, pattern: "fixture" }],
+		["allow", "find", { path: outside, pattern: "*.md" }],
+		["allow", "ls", { path: outside }],
 		["allow", "read", { path: join(skill, "SKILL.md") }],
 		["allow", "read", { path: join(skill, "reference.md") }],
-		["allow", "read", { path: realpathSync.native(join(skill, "reference.md")) }],
-		...allowedGit.map((command) => ["allow", "bash", { command }]),
-		...askingGit.map((command) => ["ask", "bash", { command }]),
+		["allow", "read", { path: unselectedSkill }],
+		...allowedShell.map((command) => ["allow", "bash", { command }]),
+		...askingShell.map((command) => ["ask", "bash", { command }]),
 		["ask", "write", { path: "new.md", content: "new" }],
 		["ask", "edit", { path: "notes.md", edits: [{ oldText: "fake", newText: "new" }] }],
 		["ask", "write", { path: join(skill, "reference.md"), content: "new" }],
-		["ask", "read", { path: "outside-link" }],
 		["ask", "write", { path: join(outside, "notes.md"), content: "new" }],
-		["ask", "read", { path: join(home, "gh/skills/skills/in-progress/not-selected/SKILL.md") }],
-		["ask", "bash", { command: `${stagedDiff} > report.txt` }],
-		["ask", "bash", { command: `${stagedDiff} && git add notes.md` }],
-		["ask", "bash", { command: "git push" }],
-		["ask", "bash", { command: "chezmoi apply" }],
-		["ask", "bash", { command: "npm test" }],
 		["ask", "Agent", { task: "inspect" }],
 		["deny", "read", { path: ".env.example" }],
 		["deny", "write", { path: ".env.example", content: "new" }],
@@ -126,6 +107,7 @@ try {
 		["deny", "read", { path: ".env.local" }],
 		["deny", "edit", { path: ".env.local", edits: [{ oldText: "fake", newText: "new" }] }],
 		["deny", "bash", { command: "head .env.local" }],
+		["deny", "bash", { command: "cat notes.md > .env.local" }],
 		...credentialFiles.flatMap((file) => [home, physicalHome].flatMap((root) => [
 			["deny", "read", { path: join(root, file) }],
 			["deny", "write", { path: join(root, file), content: "new" }],

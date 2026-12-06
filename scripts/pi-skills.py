@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolve a local skill selection for discovery links and Pi's approval policy."""
+"""Reconcile discovery links for a local skill selection."""
 import json
 import os
 from pathlib import Path
@@ -8,7 +8,7 @@ import sys
 
 
 def physical_directory(path):
-    # Match the extension's native realpath spelling on case-insensitive APFS.
+    # Use the same on-disk spelling for link targets and discovery names.
     return Path(os.fsdecode(subprocess.check_output(["/bin/pwd", "-P"], cwd=path).removesuffix(b"\n")))
 
 
@@ -29,9 +29,6 @@ def skill_paths(root):
         directory = physical_directory(root / entry)
         if directory == root or not directory.is_relative_to(root):
             raise ValueError(f"{manifest}: expected a skill directory below the checkout: {entry!r}")
-        # Permission-system treats '*' and '?' even in absolute paths as globs.
-        if any(char in str(directory) for char in "*?"):
-            raise ValueError(f"{manifest}: resolved skill path contains a wildcard: {directory}")
         skill = directory / "SKILL.md"
         if not skill.is_file() or not skill.resolve().is_relative_to(root):
             raise ValueError(f"{manifest}: expected an in-checkout SKILL.md in {entry!r}")
@@ -90,9 +87,6 @@ if __name__ == "__main__":
         checkout = home / "gh/skills"
         root = physical_directory(checkout)
         paths = skill_paths(root)
-        if sys.argv[2:] == ["--read-roots"]:
-            print(json.dumps([str(path) for path in paths]))
-        else:
-            reconcile(home, checkout, root, paths)
+        reconcile(home, checkout, root, paths)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(f"Pi skills: {error}. Check ~/gh/skills/enabled-skills.json.")

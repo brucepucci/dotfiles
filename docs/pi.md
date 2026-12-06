@@ -18,7 +18,7 @@ The pieces, kept deliberately separate:
 | The chezmoi-runbook skill | `.agents/skills/chezmoi-runbook/SKILL.md` (`/skill:chezmoi-runbook`) | **repo-local only — never installed to HOME** |
 | The provider-usage extension | `dot_pi/agent/extensions/provider-usage.ts` → `~/.pi/agent/extensions/provider-usage.ts` | **yes — plain static file** |
 | The title-screen extension | `dot_pi/agent/extensions/title-screen.ts` → `~/.pi/agent/extensions/title-screen.ts` | **yes — plain static file** |
-| The permission-system package | `"packages"` in `dot_pi/agent/settings.json.tmpl` + `dot_pi/agent/extensions/private_pi-permission-system/config.json.tmpl` → policy config | **yes — package entry and policy template** |
+| The permission-system package | `"packages"` in `dot_pi/agent/settings.json.tmpl` + `dot_pi/agent/extensions/private_pi-permission-system/config.json` | **yes — package entry and plain policy file** |
 | The subagents package | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes — entry only; npm payload unmanaged** |
 | Provider credentials | ChatGPT/Codex (default) via `/login`; Z.ai as an alternative via `ZAI_API_KEY` in `~/.zsh/secrets.zsh` or `/login` | **no — credentials are secrets, never in the repo** |
 
@@ -149,61 +149,39 @@ For the permission system, three distinct pieces, only two of them managed:
 | Piece | Where | Managed? |
 |---|---|---|
 | The settings entry | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes** |
-| The policy config | `~/.pi/agent/extensions/pi-permission-system/config.json`, source `dot_pi/agent/extensions/private_pi-permission-system/config.json.tmpl` | **yes — rendered at apply** |
+| The policy config | `~/.pi/agent/extensions/pi-permission-system/config.json`, source `dot_pi/agent/extensions/private_pi-permission-system/config.json` | **yes — copied as-is** |
 | The package payload | `~/.pi/agent/npm/…`, installed by `pi install npm:@gotgenes/pi-permission-system` | **no — npm's tree, ignored** |
 
 ### Approval defaults
 
-The [managed policy](../dot_pi/agent/extensions/private_pi-permission-system/config.json.tmpl)
-starts read-first. `ask` is the fallback for anything that isn't explicitly allowed.
+Edit the [global policy file](../dot_pi/agent/extensions/private_pi-permission-system/config.json)
+for lasting changes. The `$schema` entry helps editors that support JSON
+schemas offer completion and validation; it does not change Pi's policy.
 
 | Action | Default |
 |---|---|
-| Built-in read, search, and list tools in Pi's working directory | Allow, except protected paths |
-| Built-in reads of selected skills and supporting files | Allow when the resolved file is inside a selected skill directory. Discovery links work, but `~/.agents/skills/` alone grants nothing. Reading a skill doesn't approve its scripts or tool calls. |
-| Built-in reads elsewhere | Ask, except the extension's built-in allowances for Pi infrastructure |
-| File creation and edits, tests/builds, Git staging/commits, publishing, installs, `chezmoi apply`, and destructive commands | Ask. No general shell, interpreter, or task-runner allowance. |
-| Direct access to `~/.ssh/`, Pi auth/OAuth stores at the standard location, `~/.zsh/secrets.zsh`, and `.env` / `.env.*` files | Deny for both reads and writes. Public keys under `~/.ssh/` and `.env` samples stay covered until the extension can grant exceptions without overriding a denial on the resolved target. |
+| Read, search, or list local files inside or outside the project, including skills and supporting files | Allow, except protected paths. Reading a skill does not approve its commands. |
+| Common shell readers and ordinary Git inspection (`git status`, `git diff`, `git log`) | Allow the forms listed in the policy. Other commands ask. |
+| Create, edit, or delete files; redirect shell output to a literal file; run tests, builds, installs, or Git writes | Ask, even inside the project. |
+| Direct access to listed credential paths | Deny both reads and writes. This includes files under `.ssh/` and `.env` samples that match the listed patterns. |
 
-The only shell allowances are exact command forms (no wildcard flags or path arguments):
-
-```sh
-git --no-lazy-fetch --no-pager --no-optional-locks -c core.fsmonitor=false diff --no-ext-diff --no-textconv --cached
-git --no-lazy-fetch --no-pager log --oneline -10
-```
-
-`--no-lazy-fetch` keeps inspection from silently fetching missing objects in a
-partial clone. A command that needs a missing object may fail instead.
-`git status` (including `--short`) and unstaged `git diff` still ask, even with
-`--no-lazy-fetch`: inspecting the working tree can invoke clean filters, such
-as Git LFS, that write local objects.
-
-The credential rules retain their `~/` spellings and also deny the locations
-resolved at apply time, so a symlinked HOME doesn't weaken the denial. If you
-relocate one of these stores, reapply from the repo and `/reload` Pi to refresh
-the resolved paths.
-
-`path_write` asks for writes in any directory, including literal shell output
-redirections; it is also the approval check for the built-in `write` tool.
-`edit` explicitly asks on its tool surface. Keep the write check in place if
-adding shell allowances, and review sensitive-path rules in both directions.
+Credential denials cover the spellings listed in the policy. If a credential
+store is relocated or your Mac uses a different on-disk spelling (for example,
+`.ENV` instead of `.env`), add an explicit deny in both `path_read` and
+`path_write`.
 
 Use `y` to approve once (twice with the default confirmation setting). Session
-approval can grant a wider pattern; don't use it as the default. Add lasting
-exceptions deliberately to the source policy after reviewing their scope.
-Auto-approve stays off by default. `--auto-approve` and
-`/permission-system:auto-approve on` opt out of prompts for that session, not
-of explicit denies. The old `yoloMode` config key is ignored.
+approvals expire with the session. We keep a single policy by convention:
+the extension still honors `config.local.json`, trusted project policy, and
+per-agent overrides, but this repo doesn't use them. Auto-approve stays off
+by default; opting into it bypasses prompts, not explicit denials.
 
-**This is an approval gate, not a sandbox.** Start Pi in the intended checkout,
-not `$HOME`: the read boundary is the working directory, not the Git root.
-Path rules inspect named access, not every file a recursive search, Git, or an
-approved subprocess might open. Assume the Git checkout and its local Git
-configuration are trusted when using the allowed inspection commands. Use
-actual isolation for untrusted code or when credentials must be inaccessible.
-Trusted project policy, local overrides, and agent-specific rules can change
-these defaults. For verification and rollout, see
-[Change the Pi approval policy](developing.md#change-the-pi-approval-policy).
+**This is an approval gate, not a sandbox.** Rules check paths the extension can
+identify, not every file a recursive search or subprocess opens. Computed shell
+redirects may not be recognized. Git inspection can run configured helpers,
+write local metadata, or fetch missing objects; use it in trusted checkouts.
+Use isolation for untrusted code or when credentials must be inaccessible.
+See [verification and rollout](developing.md#change-the-pi-approval-policy).
 
 On a **fresh machine**, `chezmoi apply` writes the entry but not the
 payload — pi auto-installs missing *project* packages at startup, never
@@ -244,8 +222,8 @@ Pi auto-discovery (also visible to other agents using this directory)
 Pi discovers `~/.agents/skills/`, **not `~/.skills/`**. There is no explicit
 `skills` list in Pi settings, no copied payload, and no cache in this setup.
 The local [brucepucci/skills](https://github.com/brucepucci/skills) fork owns
-content and selection; dotfiles reconciles its symlinks and renders the selected
-roots into the read-only approval policy.
+content and selection; dotfiles reconciles its symlinks. Skill files follow the
+[global read policy](#approval-defaults), with no per-skill approval rules.
 [mattpocock/skills](https://github.com/mattpocock/skills) is the fork's upstream,
 merged deliberately rather than fetched during apply. `find-skills` is no longer
 selected or installed.
@@ -323,8 +301,8 @@ directory still listed in the manifest is an error, not an implicit deselection.
 Removed entries stop loading when their checkout links are removed; files stay in
 the checkout. This selection also affects other agents using `~/.agents/skills/`.
 Unrelated user/project skills are preserved; avoid duplicate names in other
-discovery locations. `chezmoi diff` and `--dry-run` render the policy but don't
-run the link hook, so individual link changes appear only in apply's output.
+discovery locations. `chezmoi diff` and `--dry-run` don't run the link hook, so
+individual link changes appear only in apply's output.
 
 Maintain and publish changes in the fork. Follow
 [Maintain and update the skills fork](developing.md#maintain-and-update-the-skills-fork)
