@@ -31,8 +31,8 @@ fi
 # Non-login shells (or the user env above) may not have the launcher on PATH.
 [[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || path+=("$HOME/.local/bin")
 
-# Use one executable for callers like macOS crontab that don't split arguments.
-if command -v ttt >/dev/null; then
+# Use a blocking launcher for Git, but a targeted apply may not install it.
+if [[ -x $HOME/.local/bin/ttt-editor ]] && command -v ttt >/dev/null; then
   export EDITOR=ttt-editor VISUAL=ttt-editor
 else
   export EDITOR=vim VISUAL=vim

@@ -186,8 +186,8 @@ it. See [developing.md](developing.md#add-a-secret).
 
 ## Editor, banner, misc
 
-- `EDITOR`/`VISUAL` use [`ttt-editor`](ttt.md) so callers can wait for
-  the editor to close, and fall back to Vim when `ttt` isn't installed.
+- `EDITOR`/`VISUAL` use the blocking [`ttt-editor`](ttt.md) launcher, or
+  fall back to Vim if `ttt` isn't on PATH or the launcher isn't executable.
 - `fastfetch` prints a banner on new interactive shells, if installed.
 - `AUTO_CD` (type a directory name to cd), `AUTO_PUSHD` +
   `PUSHD_IGNORE_DUPS` (cd history with `cd -<TAB>`), `NO_BEEP`,

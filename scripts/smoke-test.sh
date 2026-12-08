@@ -652,7 +652,7 @@ plen="$(sed -n 's/^plen=//p' <<<"$out")"
 [[ -f "$NEWHOME/.zcompdump" ]] || die "compinit did not run"
 ok "prompt, shared history, options, aliases, completion"
 
-step "EDITOR and VISUAL: ttt when available, vim otherwise"
+step "EDITOR and VISUAL: ttt with its launcher, vim otherwise"
 # The shell sources this optional user file after adding Homebrew to PATH
 # but before choosing an editor. Shadow the host PATH in the scratch home.
 editor_bin="$WORK/editor-bin"
@@ -666,9 +666,13 @@ chmod +x "$NEWHOME/.local/bin/env"
   || die "without ttt both variables should fall back to Vim, even with nvim installed"
 printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$editor_bin/ttt"
 chmod +x "$editor_bin/ttt"
+mv "$NEWHOME/.local/bin/ttt-editor" "$WORK/ttt-editor"
+[[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == vim/vim ]] \
+  || die "with ttt but no launcher (e.g. after applying only .zshrc), both variables should fall back to Vim"
+mv "$WORK/ttt-editor" "$NEWHOME/.local/bin/ttt-editor"
 [[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == ttt-editor/ttt-editor ]] \
-  || die "with ttt both editor variables must name the launcher"
-# Like macOS crontab, env looks up the editor as one executable, with no shell splitting.
+  || die "with ttt and its launcher both editor variables must name the launcher"
+# env looks up the editor as one executable, without shell splitting.
 [[ "$(fresh_zsh 'env "$VISUAL" "file with spaces"')" == $'--new-window\nfile with spaces' ]] \
   || die 'the launcher must bypass window reuse and pass the filename unchanged'
 rm "$NEWHOME/.local/bin/env"

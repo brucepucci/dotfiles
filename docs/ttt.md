@@ -7,13 +7,16 @@ additional packages; the existing Git and ripgrep enable optional features.
 Update it with `brew upgrade eugenioenko/ttt/ttt`.
 
 Interactive zsh sets `EDITOR` and `VISUAL` to `ttt-editor` when `ttt` is
-on PATH and to `vim` otherwise. The launcher runs `ttt --new-window` so Git
-waits even if `reuseWindow` is enabled. It gives callers like macOS `crontab`
-one executable name. Use `"$EDITOR" path/to/file` to run the configured
-editor. Direct `ttt path/to/file` and `ttt .` still respect window reuse.
+on PATH and `~/.local/bin/ttt-editor` is executable, or to `vim` otherwise.
+The launcher runs `ttt --new-window` so Git waits even if `reuseWindow` is
+enabled. Use `"$EDITOR" path/to/file` to run the configured editor. Direct
+`ttt path/to/file` and `ttt .` still respect window reuse.
 Use **Ctrl+S** to save, **Ctrl+Q** to quit, and **Ctrl+P** for the command
 palette. The Mac terminal handles its own Command shortcuts: for example,
 **⌘Q** is the terminal application's quit command, not the editor's.
+
+For macOS cron edits, use `VISUAL=/usr/bin/vi crontab -e`. `crontab -e`
+requires its temporary file to be edited in place, but ttt replaces it on save.
 
 ## Appearance
 
