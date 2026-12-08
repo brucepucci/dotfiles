@@ -2,9 +2,9 @@
 
 [`pi`](https://github.com/earendil-works/pi) is the terminal coding agent
 this whole setup orbits: an agent you converse with in the terminal, which
-reads files, runs commands, and edits code. By default it runs GPT-6 Sol
-with high reasoning through ChatGPT/Codex; the scoped model list contains
-the GPT-6 Astra, Luna, and Sol models. Run Pi in one split, with
+reads files, runs commands, and edits code. By default it runs GPT-6.1 Terra
+with medium reasoning through ChatGPT/Codex. The scoped models and their
+reasoning levels are listed below. Run Pi in one split, with
 [ttt](ttt.md) or [Git/lazygit](git.md) in another for editing or review.
 
 The pieces, kept deliberately separate:
@@ -39,12 +39,13 @@ targetless runs, and unlisted flags.
 ```json
 {
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-sol",
-  "defaultThinkingLevel": "high",
+  "defaultModel": "gpt-6.1-terra",
+  "defaultThinkingLevel": "medium",
   "enabledModels": [
-    "openai-codex/gpt-6-luna",
-    "openai-codex/gpt-6.2-sol",
-    "openai-codex/gpt-6.2-astra"
+    "openai-codex/gpt-6-luna:max",
+    "openai-codex/gpt-6.1-terra:medium",
+    "openai-codex/gpt-6.2-sol:high",
+    "openai-codex/gpt-6.2-astra:high"
   ],
   "theme": "dotfiles-light/dotfiles-dark",
   "packages": [
@@ -282,7 +283,7 @@ one-liner instead of a wrapped block:
   ████████    ████
   ████        ████
   ████        ████
-  gpt-6-sol · high
+  gpt-6.1-terra · medium
 ```
 
 - The glyph is the pi logo mark itself (pi.dev's logo: a squared "P"

@@ -4,8 +4,8 @@ A chezmoi-managed terminal setup for an **agent-first** workflow:
 [`ttt`](https://github.com/eugenioenko/ttt) for editing, Git/delta and lazygit
 for review, and one zsh shell shared by every terminal and SSH session.
 Ghostty, tmux, and Herdr desktop/core keep that workflow portable. The
-[pi](https://github.com/earendil-works/pi) coding agent uses GPT-6 Sol with high
-reasoning through ChatGPT/Codex by default, with Z.ai's GLM as an alternative.
+[pi](https://github.com/earendil-works/pi) coding agent uses GPT-6.1 Terra with
+medium reasoning through ChatGPT/Codex by default, with Z.ai's GLM as an alternative.
 
 **Scope: a Mac, and only a Mac.** One install target — a Mac with Homebrew
 and zsh. The one remote story is being SSH'd **into** the Mac: every

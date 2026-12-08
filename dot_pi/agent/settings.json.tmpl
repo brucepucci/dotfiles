@@ -3,12 +3,13 @@
   "lastChangelogVersion": "1.4.0",
   "theme": "{{ if eq $mode "system" }}dotfiles-light/dotfiles-dark{{ else if eq $mode "light" }}dotfiles-light{{ else }}dotfiles-dark{{ end }}",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.2-sol",
-  "defaultThinkingLevel": "high",
+  "defaultModel": "gpt-6.1-terra",
+  "defaultThinkingLevel": "medium",
   "enabledModels": [
-    "openai-codex/gpt-6-luna",
-    "openai-codex/gpt-6.2-sol",
-    "openai-codex/gpt-6.2-astra"
+    "openai-codex/gpt-6-luna:max",
+    "openai-codex/gpt-6.1-terra:medium",
+    "openai-codex/gpt-6.2-sol:high",
+    "openai-codex/gpt-6.2-astra:high"
   ],
   "packages": [
     "npm:@gotgenes/pi-permission-system",
