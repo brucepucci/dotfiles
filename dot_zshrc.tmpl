@@ -30,7 +30,8 @@ fi
 
 # Fall back to macOS's Vim if the Brewfile hasn't been installed yet.
 if command -v ttt >/dev/null; then
-  export EDITOR=ttt VISUAL=ttt
+  # Editor callers like Git must wait even when ttt's reuseWindow is enabled.
+  export EDITOR='ttt --new-window' VISUAL='ttt --new-window'
 else
   export EDITOR=vim VISUAL=vim
 fi

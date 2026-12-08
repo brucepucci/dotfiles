@@ -6,8 +6,11 @@ installs a prebuilt binary for the Mac's architecture. Basic editing needs no
 additional packages; the existing Git and ripgrep enable optional features.
 Update it with `brew upgrade eugenioenko/ttt/ttt`.
 
-Interactive zsh sets `EDITOR` and `VISUAL` to `ttt` when it's on PATH and to
-`vim` otherwise. `ttt path/to/file` opens a file, and `ttt .` opens a workspace.
+Interactive zsh sets `EDITOR` and `VISUAL` to `ttt --new-window` when it's
+on PATH and to `vim` otherwise. The flag keeps Git waiting for the editor to
+close even if `reuseWindow` is enabled. To run the configured editor yourself
+in zsh, use `${=EDITOR} path/to/file`. Direct `ttt path/to/file` and `ttt .`
+still respect your window reuse preference.
 Use **Ctrl+S** to save, **Ctrl+Q** to quit, and **Ctrl+P** for the command
 palette. The Mac terminal handles its own Command shortcuts: for example,
 **⌘Q** is the terminal application's quit command, not the editor's.
@@ -27,8 +30,13 @@ No wrapper, theme plugin, or second set of palettes is installed. Other
 preferences, keybindings, plugins, and personal themes stay unmanaged.
 `chezmoi add` and `re-add` skip the live settings file; edit the source
 modifier to change what apply owns. A manual theme change in `ttt` lasts
-until the next `chezmoi apply`. Open a
-new `ttt` session or run **Reload Settings** in an existing one after apply.
+until the next `chezmoi apply`. Open a new `ttt` session or run **Reload
+Settings** in an existing one after apply.
+
+If `~/.config/ttt`, its `themes` directory, or `settings.json` is a symlink,
+chezmoi stops without replacing it. Back up the linked data and deliberately
+migrate the link to a real directory or file at that path before retrying.
+Keep the original target until you've verified the migrated preferences.
 
 ## Verify
 
@@ -38,10 +46,10 @@ file in your local terminal and again after SSH'ing into the Mac. Edit, save,
 quit, and reopen it. Check that the editor follows the terminal in both light
 and dark mode. If you use a tmux session, check there too.
 
-In a scratch Git repository, run `git commit` with a staged change and no
-`-m`. Save a message, quit, then check that Git used the saved message.
-Separately, quit without entering a message and check that Git aborts the
-commit. These checks assume ttt's stock `reuseWindow` setting (off).
+With `reuseWindow` enabled and another `ttt` session open, stage a change
+in a scratch Git repository and run `git commit`. Check that a separate
+editor opens and Git waits. Save a message, quit, and check that Git used it.
+Separately, quit without entering a message and check that Git aborts.
 
 ## Upgrade from Neovim
 

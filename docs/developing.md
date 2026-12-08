@@ -37,9 +37,9 @@ cross-agent convention). The two should not drift apart; update both.
 
 ## The daily loop
 
-```bash
+```zsh
 chezmoi cd                 # -> ~/.local/share/chezmoi (this repo)
-$EDITOR dot_zshrc.tmpl      # or another source file
+${=EDITOR} dot_zshrc.tmpl   # or another source file
 scripts/smoke-test.sh      # verify every change in a scratch home
 chezmoi diff               # review what apply would change
 chezmoi apply              # install when intended
@@ -84,9 +84,10 @@ and PR).** Applies the repo into a pristine throwaway HOME and exercises
 the result the way real sessions do. It covers:
 
 - from-scratch apply; fresh login-shell behavior (prompt, shared HISTFILE,
-  brew PATH, aliases); deterministic `EDITOR`/`VISUAL` for `ttt` and the
-  Vim fallback; ttt's indexed theme selection with other preferences
-  preserved; exact Neovim cleanup without touching user files or runtime
+  brew PATH, aliases); deterministic `EDITOR`/`VISUAL` for blocking `ttt`
+  with the Vim fallback; ttt's indexed theme selection without rewriting
+  other preferences or replacing symlinks; exact Neovim cleanup without
+  touching user files or runtime
 - the clipboard helpers (`clipcopy`/`clippaste`) — byte-exact round-trip
   through fake pbcopy/pbpaste shims, with the usage-error, directory,
   multi-argument, missing-file, and `--help` branches all exercised
@@ -240,9 +241,9 @@ pi rewrites `~/.pi/agent/settings.json` (`lastChangelogVersion`, and
 whatever you saved via `/model` + Ctrl+S). The file is template-sourced,
 so `chezmoi re-add` **skips** it — fold changes in by hand:
 
-```bash
+```zsh
 chezmoi cd
-$EDITOR dot_pi/agent/settings.json.tmpl   # port defaultModel etc.
+${=EDITOR} dot_pi/agent/settings.json.tmpl   # port defaultModel etc.
 chezmoi diff && chezmoi apply
 ```
 

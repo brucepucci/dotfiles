@@ -88,8 +88,8 @@
 #      arguments, plus -h/--help printing usage -- exercised with fake
 #      pbcopy/pbpaste shims so a run on the developer's own Mac never
 #      touches the real clipboard
-#  21. ttt: choose ttt or vim with deterministic PATH fixtures; install
-#      and select an ANSI theme while preserving other preferences;
+#  21. ttt: choose a blocking editor with deterministic PATH fixtures;
+#      select an ANSI theme without changing other preferences or replacing links;
 #      retire only shipped Neovim files, not user config or runtime
 #
 #  22. the former global runbook, retired code review skill and update extension:
@@ -239,7 +239,7 @@ for path in "${legacy_editor_files[@]}" "${kept_editor_files[@]}"; do
   mkdir -p "$(dirname "$NEWHOME/$path")"
   printf '%s\n' "$path" > "$NEWHOME/$path"
 done
-printf '%s\n' '{"theme":"default-light","editor":{"tabSize":2},"extra":[true,null]}' > "$WORK/ttt-before.json"
+printf '%s\n' '{"theme":"default-light","editor":{"tabSize":2},"extra":[true,null,9007199254740993,1.234567890123456789]}' > "$WORK/ttt-before.json"
 cp "$WORK/ttt-before.json" "$TTT_SETTINGS"
 chezmoi --source "$SOURCE" --destination "$NEWHOME" --dry-run apply
 cmp -s "$WORK/ttt-before.json" "$TTT_SETTINGS" || die "dry-run changed ttt settings"
@@ -257,10 +257,10 @@ for pass in first repeat; do
   done
 done
 python3 - "$WORK/ttt-before.json" "$TTT_SETTINGS" <<'PY'
-import json, sys
+import sys
 from pathlib import Path
-before, after = [json.loads(Path(path).read_text()) for path in sys.argv[1:]]
-assert after == {**before, 'theme': 'dotfiles'}, 'ttt apply changed more than theme selection'
+before, after = [Path(path).read_bytes() for path in sys.argv[1:]]
+assert after == before.replace(b'"default-light"', b'"dotfiles"', 1), 'ttt apply changed more than theme selection'
 PY
 # Already-selected preferences are preserved even byte-for-byte, and a
 # malformed file must never be replaced by a blank/default configuration.
@@ -275,6 +275,21 @@ if chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts "
 fi
 cmp -s "$WORK/ttt-bad.json" "$TTT_SETTINGS" || die "ttt modifier overwrote malformed settings"
 cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
+
+# Check target-state validation, including when the apply hooks are skipped.
+for path in .config/ttt .config/ttt/themes .config/ttt/settings.json; do
+  mv "$NEWHOME/$path" "$WORK/ttt-linked"
+  ln -s "$WORK/ttt-linked" "$NEWHOME/$path"
+  if chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts > "$WORK/ttt-error" 2>&1; then
+    die "apply did not reject symlinked $path"
+  fi
+  grep -Fq "$path is a symlink" "$WORK/ttt-error" || die "missing migration diagnostic for $path"
+  [[ "$(readlink "$NEWHOME/$path")" == "$WORK/ttt-linked" ]] || die "apply replaced $path"
+  rm "$NEWHOME/$path"
+  mv "$WORK/ttt-linked" "$NEWHOME/$path"
+done
+cmp -s "$WORK/ttt-good.json" "$TTT_SETTINGS" || die "apply changed symlinked settings"
+
 # add/re-add must not replace the modifier with user settings or ingest
 # personal themes and editor state. Import only into a disposable source.
 TTT_IMPORT="$WORK/ttt-import"
@@ -292,7 +307,7 @@ ttt_import re-add "$NEWHOME/.config/ttt"
 diff -r "$SOURCE/private_dot_config/ttt" "$TTT_IMPORT/private_dot_config/ttt" \
   || die "ttt import changed managed source or captured user files"
 cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
-ok "ttt inherits terminal colors; only theme selection and retired paths change"
+ok "ttt inherits terminal colors; preferences and symlinks are preserved"
 
 step "local skills: auto-discovery links and repeat apply"
 python3 "$SOURCE/scripts/test-pi-skills.py"
@@ -649,12 +664,14 @@ printf 'export PATH="%s:/usr/bin:/bin:/usr/sbin:/sbin"\n' "$editor_bin" \
 chmod +x "$NEWHOME/.local/bin/env"
 [[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == vim/vim ]] \
   || die "without ttt both variables should fall back to Vim, even with nvim installed"
-printf '#!/bin/sh\nexit 99\n' > "$editor_bin/ttt"
+printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$editor_bin/ttt"
 chmod +x "$editor_bin/ttt"
-[[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == ttt/ttt ]] \
-  || die "with ttt both editor variables should choose it"
+[[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == 'ttt --new-window/ttt --new-window' ]] \
+  || die "with ttt both editor variables must bypass window reuse"
+[[ "$(fresh_zsh '${=EDITOR} "file with spaces"')" == $'--new-window\nfile with spaces' ]] \
+  || die 'the documented ${=EDITOR} invocation should split the command, not the filename'
 rm "$NEWHOME/.local/bin/env"
-ok "both branches select the same editor for EDITOR and VISUAL"
+ok "EDITOR and VISUAL select blocking ttt or fall back to Vim"
 
 step "shell integrations: guarded, after compinit, syntax highlighting last"
 # The three quality-of-life blocks (fzf keybindings, autosuggestions,

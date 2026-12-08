@@ -46,7 +46,7 @@ private repo.
 Brewfile                   # Homebrew installs stock ttt; setup trusts only
                             # the upstream formula (docs/ttt.md)
 dot_zshrc.tmpl              # interactive shell: options, history, aliases,
-                            # EDITOR/VISUAL (ttt if installed, otherwise vim),
+                            # EDITOR/VISUAL (ttt --new-window, otherwise vim),
                             # clipboard helpers (clipcopy/clippaste, over
                             # pbcopy/pbpaste), prompt; the pi() wrapper --
                             # every new conversation gets
@@ -187,10 +187,10 @@ committed. `/login` also supports Z.ai as an alternative to the environment
 variable.
 
 **Editor: ttt, appearance only.** Manage one indexed theme and patch only
-`settings.json`'s `theme` key. Keep other preferences, keymaps, plugins, and
-editor integrations unmanaged. Apply retires only the exact Neovim paths
-formerly shipped here. For installation, migration, and local/SSH checks,
-read [docs/ttt.md](docs/ttt.md).
+`settings.json`'s `theme` key. Refuse symlinked ttt directories or settings.
+Keep other preferences, keymaps, plugins, and editor integrations unmanaged.
+Apply retires only the exact Neovim paths formerly shipped here. For
+installation, migration, and local/SSH checks, read [docs/ttt.md](docs/ttt.md).
 
 **Colors: three appearance settings, one committed mirror.** Appearance
 is edited only via `settings.toml` at the repo root (`theme`,

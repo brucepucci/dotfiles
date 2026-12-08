@@ -225,9 +225,9 @@ and the existing local checkout; apply never invokes npx or fetches skills.
 artifact; hand-editing it means the next `chezmoi apply` overwrites your
 work.
 
-```bash
+```zsh
 chezmoi cd                  # -> ~/.local/share/chezmoi
-$EDITOR dot_zshrc.tmpl
+${=EDITOR} dot_zshrc.tmpl
 chezmoi diff                # review
 chezmoi apply               # install
 ```

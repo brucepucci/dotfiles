@@ -59,6 +59,14 @@ docs/
 .config/herdr
 .config/nvim
 
+# Refuse to disconnect ttt preferences, even on a targeted apply without scripts.
+{{- range $path := list ".config/ttt" ".config/ttt/themes" ".config/ttt/settings.json" }}
+  {{- with lstat (joinPath $.chezmoi.destDir $path) }}
+    {{- if eq .type "symlink" }}
+      {{- fail (printf "ttt: %s is a symlink; back up and migrate it to a real directory or file before applying" $path) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
 # Allow one theme and its settings modifier. Importing settings would
 # replace the modifier with a copy of the user's whole file.
 .config/ttt/**

@@ -186,8 +186,8 @@ it. See [developing.md](developing.md#add-a-secret).
 
 ## Editor, banner, misc
 
-- `EDITOR`/`VISUAL` use [ttt](ttt.md) when it's on PATH and fall back to Vim
-  so `git commit` and other editor callers still work before setup.
+- `EDITOR`/`VISUAL` use [`ttt --new-window`](ttt.md) so callers can wait for
+  the editor to close, and fall back to Vim when `ttt` isn't installed.
 - `fastfetch` prints a banner on new interactive shells, if installed.
 - `AUTO_CD` (type a directory name to cd), `AUTO_PUSHD` +
   `PUSHD_IGNORE_DUPS` (cd history with `cd -<TAB>`), `NO_BEEP`,
