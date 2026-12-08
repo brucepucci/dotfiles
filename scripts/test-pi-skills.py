@@ -117,4 +117,24 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     assert {p.relative_to(source / "dot_agents") for p in (source / "dot_agents").rglob("*")} == {
         p.relative_to(repo / "dot_agents") for p in (repo / "dot_agents").rglob("*")
     }, "import captured unrelated skill files or locks"
+
+    home = root / "home-after-checkout-move"
+    skills = home / ".agents/skills"
+    skills.mkdir(parents=True)
+    checkout = home / "GH/Skills"
+    (checkout / "grilling").mkdir(parents=True)
+    legacy_target = (checkout / "grilling").resolve()
+    same_checkout = (home / "gh/skills").is_dir()
+    moved = checkout.rename(checkout.with_name("moved-skills"))
+    link = skills / "grilling"
+    link.symlink_to(legacy_target)
+    assert not link.exists() and link.is_symlink(), link
+    result = chezmoi("apply", check=False)
+    if same_checkout:
+        assert result.returncode == 0, result.stderr
+        assert link.is_dir() and not link.is_symlink(), link
+    else:
+        assert result.returncode and f"{link}: unrelated entry conflicts" in result.stderr, result.stderr
+        assert link.readlink() == legacy_target
+    assert (moved / "grilling").is_dir(), "migration touched the moved checkout"
 print("  ok  one-time skill migration, conflict preflight, and import boundary")
