@@ -135,16 +135,14 @@ the result the way real sessions do. It covers:
   no duplicated command blocks, and no installation under HOME; when pi is
   installed, its resource loader proves discovery from the repo and its
   subdirectories, exclusion in unrelated projects, and project-trust gating
-- local skill selection: a disposable checkout proves auto-discovery symlinks,
-  additions/removals/renames, dangling-link cleanup, live edits, empty selection,
-  cache-settings migration, dry-run safety, and failure-before-mutation for invalid
-  inputs or unrelated-name collisions; unrelated skills and locks survive, public
-  Git/npx calls are rejected, and no payloads are copied;
-  Pi's real resource loader checks collision-free selected/unselected global
-  discovery alongside the local runbook
+- personal skills: fresh install without a skills checkout, one-time cleanup
+  of live and dangling legacy links, conflict handling before any unlink,
+  preservation of unrelated entries and locks, and an import boundary.
+  Pi's real resource loader and prompt formatter check explicit-only discovery
+  alongside the local runbook
 - the Pi approval policy: installed JSON is checked against the plain source.
   With Pi and the permission extension installed locally, fixture calls cover
-  local and outside reads, skill symlinks, credential denials under both HOME
+  local and outside skill reads, credential denials under both HOME
   spellings, ordinary Git inspection, and prompts for writes, deletes, and
   literal shell output redirects. No tool bodies or model requests run.
 - retirement of the experimental global grilling copies, former global
@@ -169,8 +167,7 @@ there is the standing proof that apply needs no Ghostty. (The resolver's
 palette input is the mirror and nothing else — tier 1 guards that
 behaviorally by resolving with themes/ absent — but the runner still has
 network, so "the theme resolver reads no network" is a property of the code,
-not something CI enforces. Skill configuration reads only a disposable local
-checkout; public Git and npx invocations fail the test.)
+not something CI enforces. Public Git and npx invocations fail the test.)
 
 **Tier 2 — a real macOS VM, for big changes** (new-machine runs, GUI apps,
 `brew bundle` itself):
@@ -271,79 +268,14 @@ smoke test (it asserts the structural invariants: integrations after
 compinit, syntax-highlighting last, indexed colors). New interactive-shell
 windows pick it up; existing ones need a restart.
 
-### Change the global skill selection
+### Edit a personal Pi skill
 
-The skills checkout at `~/gh/skills` owns both content and selection. Edit its
-root `enabled-skills.json`, a JSON array of relative skill-directory paths. It
-starts with the original 27 skills, explicitly listed, and may be reduced to `[]`.
-Run `chezmoi apply`, then `/reload` in Pi. Add/rename/delete paths deliberately;
-a deleted directory still listed is an error, not automatic deselection.
-
-`run_before_90-skill-links.sh.tmpl` runs `scripts/pi-skills.py` on every apply,
-using the destination HOME (not the process HOME). It validates the entire manifest
-and destination before reconciling symlinks in `~/.agents/skills/`. Pi discovers
-that shared directory automatically; its settings have no `skills` list. Each
-link uses the selected directory's basename and points into the checkout.
-Missing checkout/manifest/files, escaping or glob
-paths, duplicate directories, hidden or duplicate discovery names
-(case-insensitive), and unrelated-name collisions fail before changing any links
-or managed files. Discovery parents must be real
-directories, not symlinks. Pi remains responsible for skill frontmatter validation.
-
-Ownership is the symlink target: only links pointing inside `~/gh/skills` are
-updated or removed, including dangling links after source deletion. Real skill
-directories, foreign symlinks, and CLI locks stay untouched. `[]` removes all
-checkout-owned links, not source content. Other agents using this shared
-directory see the same selection. `chezmoi diff`/`--dry-run` won't run the link
-hook; a successful apply reports changed link names.
-
-Editing selected content or supporting files, even without committing, requires
-only `/reload`; apply is needed only when selection changes. Apply never clones,
-pulls, downloads, copies, or deletes skill content. Git synchronization stays
-manual, and no payload, copied selection, cache, hash, or runtime lock lives in
-dotfiles. See [pi.md](pi.md#global-skills) for migration and stock Pi limitations.
-
-The smoke test supplies tiny local checkout fixtures for each destination HOME,
-rejects public Git/npx calls, and checks selection changes, preservation and failures through apply
-plus Pi's real resource loader. It must never fetch from the skills repo or depend
-on the developer's checkout.
-
-### Maintain and update the skills fork
-
-Pi reads `~/gh/skills` directly, so local edits are live on `/reload`. Publishing
-makes them available to your other machines; it is not required for this Mac to
-use them. Follow the fork's agent/contribution guidance and verify before pushing.
-Neither apply nor Pi synchronizes the checkout. `mattpocock/skills` is only the
-fork's upstream, not an installation source.
-
-To incorporate upstream updates, use a clean checkout and reviewed integration
-branch, not a force-sync that discards fork-only commits:
-
-```bash
-# In a clean checkout of brucepucci/skills, not this dotfiles repo:
-git remote -v
-# Verify origin is brucepucci/skills. If upstream is absent, add it once:
-git remote add upstream https://github.com/mattpocock/skills.git
-# If upstream already exists, verify its URL instead of adding it again.
-git fetch origin
-git switch main
-git pull --ff-only origin main
-git fetch upstream
-git switch -c sync-upstream-YYYY-MM-DD  # choose a unique branch name
-git merge upstream/main
-```
-
-Resolve conflicts while preserving intentional customizations, especially the
-code-review workflow. Review the entire incoming diff, not only conflicts:
-automatic merges can still change behavior. Check skill names/paths, instructions,
-and source links; update fork docs and run its checks and applicable acceptance
-scenarios. Commit resolutions as needed, then push the integration branch to
-**your fork** and merge it into the fork's default branch after review. Do not
-use `gh repo sync --force` or reset the fork to upstream. Preserve and reconcile
-`enabled-skills.json` when skills are renamed or removed. To use published changes
-on another Mac, synchronize its `~/gh/skills` checkout manually, then `/reload` in
-Pi; run `chezmoi apply` first if the selection changed. The Skills CLI and
-`pi update --extensions` do not manage this checkout.
+Edit `dot_agents/skills/<name>/SKILL.md` or its bundled files, preview and
+apply, then `/reload` in Pi. The directories are the source of truth; keep
+`disable-model-invocation: true` and the bundled license notices. Chezmoi does
+not prune unmanaged entries in `~/.agents/skills/`: for a rename or retirement,
+review and explicitly remove the old installed path as well. See [pi.md](pi.md#global-skills)
+for migration from the retired checkout installer.
 
 ### Project skill setup
 
@@ -351,10 +283,10 @@ Pi; run `chezmoi apply` first if the selection changed. The Skills CLI and
 GitHub Issues inferred from the current repository's remote, the five default
 triage labels, and a single-context root `GLOSSARY.md` plus `docs/adr/` layout.
 AGENTS.md links to these local conventions. They are not global defaults or
-installed into HOME; other projects run `/skill:setup-matt-pocock-skills`
-independently. Apply links selected global skills but never creates
-issues or labels or runs project setup. The glossary and ADRs are created
-lazily; root glossary files are explicitly ignored by chezmoi, like docs/.
+installed into HOME. `/skill:to-spec` uses the current GitHub repository
+and asks before publishing if the destination or label mapping is unclear.
+Apply never creates issues or labels. The glossary and ADRs are created lazily;
+root glossary files are explicitly ignored by chezmoi, like docs/.
 
 ### Edit the runbook / the project-local skill
 The verification commands live in AGENTS.md ("Verifying a change");

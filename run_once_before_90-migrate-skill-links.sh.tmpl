@@ -1,0 +1,40 @@
+#!/bin/sh
+# Retire the old checkout links before chezmoi installs the native skill directories.
+set -eu
+python3 - {{ .chezmoi.destDir | shellQuote }} {{ joinPath .chezmoi.sourceDir "dot_agents/skills" | shellQuote }} "$@" <<'PY'
+import os
+from pathlib import Path
+import sys
+
+home, source = map(Path, sys.argv[1:3])
+preview = sys.argv[3:] == ["--preview"]
+if sys.argv[3:] and not preview:
+    sys.exit("Expected --preview or no arguments")
+
+try:
+    skills = home / ".agents/skills"
+    for parent in (skills.parent, skills):
+        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+            raise ValueError(f"{parent}: expected a real directory")
+
+    checkout = home / "gh/skills"
+    roots = {checkout, checkout.resolve()}
+    names = {skill.parent.name.casefold() for skill in source.glob("*/SKILL.md")}
+    legacy = []
+    for entry in sorted(skills.iterdir()) if skills.is_dir() else []:
+        if entry.is_symlink():
+            # Compare link text, not the resolved target, so dangling links count.
+            target = Path(os.path.abspath(entry.parent / entry.readlink()))
+            if any(root in target.parents for root in roots):
+                legacy.append(entry)
+                continue
+        if entry.name.casefold() in names:
+            raise ValueError(f"{entry}: unrelated entry conflicts with a managed skill; move it aside explicitly")
+
+    for entry in legacy:
+        if not preview:
+            entry.unlink()
+        print(f"Pi skills: {'would remove' if preview else 'removed'} {entry}")
+except (OSError, ValueError, RuntimeError) as error:
+    sys.exit(f"Pi skills: {error}")
+PY

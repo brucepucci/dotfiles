@@ -77,9 +77,8 @@
 #      absent on fresh installs; apply removes old installed copies without
 #      touching unrelated user skills or extensions
 #
-#  23. local skill selection: apply reconciles checkout-owned auto-discovery
-#      symlinks; selection changes, live edits, empty lists, migration, ownership
-#      and invalid/missing inputs are tested without copies or package installers
+#  23. personal skills: native install without a checkout; one-time removal of
+#      legacy links, conflict handling, and explicit-only Pi discovery
 #
 # What this deliberately does NOT cover: brew bundle installs, GUI behavior
 # of Ghostty/Terminal/iTerm2. For those, see docs/developing.md's test
@@ -108,31 +107,21 @@ fresh_zsh() {
       /bin/zsh -l -i -c "$1" 2>/dev/null
 }
 
-# A new machine must supply its own local skills checkout. Use a tiny fixture,
-# never the developer's checkout. Reject public Git and package install calls.
+# Isolate apply-once markers and other chezmoi state from the real HOME.
+chezmoi() {
+  command chezmoi --config "$WORK/config/chezmoi.toml" --persistent-state "$WORK/state/chezmoi.db" "$@"
+}
+
+# Reject public Git and package install calls.
 mkdir -p "$WORK/bin"
 REAL_GIT="$(command -v git)"
 printf '#!/bin/sh\nfor arg; do\ncase "$arg" in http://*|https://*|git://*|ssh://*|git@*) echo "unexpected network Git invocation" >&2; exit 99;; esac\ndone\nexec "%s" "$@"\n' "$REAL_GIT" > "$WORK/bin/git"
 printf '#!/bin/sh\necho "unexpected npx invocation" >&2\nexit 99\n' > "$WORK/bin/npx"
 chmod +x "$WORK/bin/git" "$WORK/bin/npx"
 export PATH="$WORK/bin:$PATH"
-python3 - "$NEWHOME" <<'PY'
-import json, sys
-from pathlib import Path
-repo = Path(sys.argv[1]) / 'gh/skills'
-paths = ['skills/engineering/implement', 'skills/engineering/code-review', 'skills/productivity/grill-me']
-for path in paths + ['skills/in-progress/not-selected']:
-    directory = repo / path
-    directory.mkdir(parents=True)
-    name = directory.name
-    explicit = 'disable-model-invocation: true\n' if name == 'grill-me' else ''
-    (directory / 'SKILL.md').write_text(f'---\nname: {name}\ndescription: Offline {name} fixture.\n{explicit}---\n\nLocal content.\n')
-(repo / 'enabled-skills.json').write_text(json.dumps(paths))
-PY
 
 step "chezmoi apply into a pristine HOME"
 chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
-# The locally supplied checkout is an input, not an installed build artifact.
 [[ -z "$(chezmoi --source "$SOURCE" --destination "$NEWHOME" diff --exclude=scripts)" ]] \
   || die "chezmoi file diff is not empty after apply"
 for f in .zshrc .zprofile .config/zsh/ps1.zsh \
@@ -279,7 +268,7 @@ cp "$SOURCE/.chezmoiignore" "$TTT_IMPORT/"
 cp -R "$SOURCE/private_dot_config/ttt" "$TTT_IMPORT/private_dot_config/"
 ttt_import() {
   chezmoi --source "$TTT_IMPORT" --destination "$NEWHOME" \
-    --persistent-state "$WORK/ttt-import.db" "$@"
+    --persistent-state "$WORK/state/ttt-import.db" "$@"
 }
 cp "$WORK/ttt-before.json" "$TTT_SETTINGS"
 ttt_import add "$NEWHOME/.config/ttt"
@@ -290,24 +279,27 @@ diff -r "$SOURCE/private_dot_config/ttt" "$TTT_IMPORT/private_dot_config/ttt" \
 cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
 ok "ttt inherits terminal colors; preferences and symlinks are preserved"
 
-step "local skills: auto-discovery links and repeat apply"
+step "personal skills: fresh install, migration, and repeat apply"
 python3 "$SOURCE/scripts/test-pi-skills.py"
 python3 - "$SOURCE" "$NEWHOME" <<'PY'
 import json, sys
 from pathlib import Path
 source, home = map(Path, sys.argv[1:])
-repo = home / 'gh/skills'
-selected = json.loads((repo / 'enabled-skills.json').read_text())
+assert not (home / 'gh/skills').exists(), 'fresh apply must not require or create a checkout'
 settings = json.loads((home / '.pi/agent/settings.json').read_text())
 assert settings['packages'] == [
     'npm:@gotgenes/pi-permission-system', 'npm:@tintinweb/pi-subagents',
 ], 'managed npm package declarations drifted'
 assert 'skills' not in settings, 'explicit Pi paths duplicate auto-discovery'
-links = home / '.agents/skills'
-assert sorted(p.name for p in links.iterdir()) == sorted(Path(p).name for p in selected)
-for path in selected:
-    link = links / Path(path).name
-    assert link.is_symlink() and link.resolve() == (repo / path).resolve()
+skills = home / '.agents/skills'
+assert sorted(p.name for p in skills.iterdir()) == ['grilling', 'to-spec', 'wait-what']
+for skill in skills.iterdir():
+    assert skill.is_dir() and not skill.is_symlink(), skill
+    text = (skill / 'SKILL.md').read_text()
+    assert f'\nname: {skill.name}\n' in text
+    assert '\ndisable-model-invocation: true\n' in text
+    assert (skill / 'LICENSE').is_file()
+    assert (skill / 'agents/openai.yaml').is_file()
 assert not (home / '.agents/.skill-lock.json').exists(), 'apply wrote a CLI lock'
 assert not (home / '.pi/agent/skills').exists(), 'apply installed duplicate skill copies'
 for name in ('issue-tracker', 'triage-labels', 'domain'):
@@ -319,8 +311,8 @@ PY
 cp "$NEWHOME/.pi/agent/settings.json" "$WORK/settings-before"
 chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
 cmp -s "$NEWHOME/.pi/agent/settings.json" "$WORK/settings-before" \
-  || die "repeat apply changed settings without a manifest change"
-ok "selected auto-discovery links installed; unchanged apply is offline and stable"
+  || die "repeat apply changed Pi settings"
+ok "native personal skills installed without a checkout; unchanged apply is stable"
 
 step "SSH address book: aliases and credential separation (offline)"
 [[ -f "$NEWHOME/.ssh/hosts.conf" ]] || die "missing ~/.ssh/hosts.conf"
@@ -941,8 +933,7 @@ ok "desktop cask + shared palettes/system/pins; word keys match Pi;
 step "pinned theme mode: app settings only"
 pinnedsettings="$WORK/settings-pinned.toml"
 sed 's/^theme = "system"/theme = "dark"/' "$SOURCE/settings.toml" > "$pinnedsettings"
-pinnedhome="$WORK/home-pinned"; mkdir -p "$pinnedhome/gh"
-cp -R "$NEWHOME/gh/skills" "$pinnedhome/gh/skills"
+pinnedhome="$WORK/home-pinned"; mkdir -p "$pinnedhome"
 DOTFILES_SETTINGS_FILE="$pinnedsettings" \
   chezmoi --source "$SOURCE" --destination "$pinnedhome" apply \
   || die "theme=dark: apply failed"

@@ -19,8 +19,15 @@ themes/
 themes-local/
 docs/
 
-# The apply hook owns checkout symlinks here; never import links, payloads or locks.
-.agents/
+# Only skills already in this source tree are managed; never import other
+# skills, links or CLI locks. The literal repo-local .agents/ stays skipped.
+.agents/**
+!.agents
+!.agents/skills
+{{- range glob (joinPath .chezmoi.sourceDir "dot_agents/skills/*/SKILL.md") }}
+!.agents/skills/{{ base (dir .) }}
+!.agents/skills/{{ base (dir .) }}/**
+{{- end }}
 # Retired skill snapshots stay unmanaged; never import the old cache.
 .cache/dotfiles/pi-skills/
 

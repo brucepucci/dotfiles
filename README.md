@@ -94,10 +94,7 @@ brew tap eugenioenko/ttt
 brew trust --formula eugenioenko/ttt/ttt
 brew bundle --file="$(chezmoi source-path)/Brewfile"
 
-# 4. Supply the local skill checkout before linking selected skills.
-mkdir -p ~/gh
-git clone https://github.com/brucepucci/skills.git ~/gh/skills
-#    Its enabled-skills.json selects skill directories; [] selects none.
+# 4. Apply dotfiles, including the three personal Pi skills.
 chezmoi apply
 
 # 5. Optional secrets (never in git), for Z.ai and other tools:
@@ -125,8 +122,8 @@ an edit in this repo plus `chezmoi apply`.
 > out of both repos.
 
 > **Installation is separate from apply.** Run the Brewfile step to install
-> the tools; apply never installs them. Pi's skills require the local checkout
-> and `enabled-skills.json` from step 4; apply never fetches them.
+> the tools; apply never installs them. The personal Pi skills are files in this
+> repo and need no separate checkout.
 
 > **Not using Ghostty?** The Nerd Font is installed by step 3, but only
 > Ghostty picks it up automatically. In Terminal.app or iTerm2, set the
@@ -150,16 +147,10 @@ an edit in this repo plus `chezmoi apply`.
 | `~/.local/bin/delta-theme` | Appearance-aware delta wrapper | [git.md](docs/git.md) |
 | `~/.pi/agent/settings.json`, `keybindings.json`, `themes/`, `extensions/` | pi's settings, word-editing bindings, generated themes, managed extensions, and permission-system policy | [pi.md](docs/pi.md) |
 
-`chezmoi apply` also reads `~/gh/skills/enabled-skills.json` and creates selected
-symlinks in **`~/.agents/skills/`**, which Pi auto-discovers (not `~/.skills/`).
-The local [brucepucci/skills](https://github.com/brucepucci/skills) fork owns content
-and selection; there is no cache or explicit Pi skill-path list. Apply removes
-deselected links targeting this checkout while preserving unrelated skills and
-locks. A conflicting unrelated name fails clearly rather than being overwritten.
-It never downloads, copies, or deletes skill content. Edits need only `/reload`;
-selection changes need apply, then `/reload`. `[]` removes all checkout-owned
-links. Other agents using this shared directory see the same selection.
-See [global skills](docs/pi.md#global-skills) for validation and migration.
+`chezmoi apply` installs `dot_agents/skills/` into **`~/.agents/skills/`**.
+Pi discovers `/skill:grilling`, `/skill:to-spec`, and `/skill:wait-what` there
+without advertising them to the model. See [global skills](docs/pi.md#global-skills)
+for the one-time migration from checkout symlinks.
 
 **Migrating from Neovim:** install `ttt` before applying. Apply retires only
 files shipped by the old editor setup; user-added files, runtime data, and
@@ -192,9 +183,8 @@ generated), `~/.zsh/secrets.zsh` (API keys — a secret), everything in
 `~/.config/gh/hosts.yml` (auth token), and on the pi side
 `~/.pi/agent/auth.json` (provider credentials from `/login`),
 `~/.pi/agent/sessions/` (transcripts), and `~/.pi/agent/models-store.json`
-(a catalog cache pi refetches itself). The separate `~/gh/skills` checkout owns
-skill content and selection; chezmoi manages only its symlinks in
-`~/.agents/skills/`. Unrelated skills and runtime locks remain unmanaged.
+(a catalog cache pi refetches itself). Other skills and skill locks remain
+unmanaged.
 
 ## Changing the settings
 
@@ -215,8 +205,7 @@ Edit, `chezmoi diff && chezmoi apply`, and the themed
 surfaces follow, including Herdr's default main layout; layout theme/color
 overrides can take precedence. See [docs/theming.md](docs/theming.md) for
 what renders where. Palettes live in this repo, so theme rendering needs
-neither network nor installed Ghostty/Herdr. Skill linking uses Python 3
-and the existing local checkout; apply never invokes npx or fetches skills.
+neither network nor installed Ghostty/Herdr. Apply never fetches skills.
 
 ## Editing this config
 
@@ -304,12 +293,8 @@ and is unavailable in unrelated projects; it points to AGENTS.md and
   drifting field in `chezmoi diff` — harmless. Model defaults saved via
   `/model` + Ctrl+S must be folded into the template by hand:
   [docs/developing.md](docs/developing.md#pi-self-bumps).
-- **Global skills** — edit selected skills in `~/gh/skills`, then `/reload` in
-  Pi. Edit that checkout's `enabled-skills.json` to change selection, then
-  `chezmoi apply` and `/reload`. Keep the fork synchronized with Git yourself;
-  apply never pulls or copies content. For deliberate upstream merges, follow
-  [the fork maintenance workflow](docs/developing.md#maintain-and-update-the-skills-fork).
-  See [the skill guide](docs/pi.md#global-skills) for validation and legacy cleanup.
+- **Global skills** — edit `dot_agents/skills/`, then `chezmoi apply` and
+  `/reload` in Pi. See [the skill guide](docs/pi.md#global-skills) for migration.
 - **Themes** — the mirror in `themes/` is a snapshot: upstream
   iTerm2-Color-Schemes keeps adding schemes, and they work the moment you
   run `scripts/themes-sync.sh` and type their name in `settings.toml`.

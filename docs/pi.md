@@ -14,7 +14,7 @@ The pieces, kept deliberately separate:
 | The binary | Homebrew: `pi-coding-agent` (in the Brewfile; the formula wraps the npm package in its own keg and pulls `node`) | installed, not configured, by this repo |
 | Settings + themes | `dot_pi/agent/` → `~/.pi/agent/settings.json`, `~/.pi/agent/themes/dotfiles-{light,dark}.json` | **yes — chezmoi templates** |
 | Word-editing bindings | `dot_pi/agent/keybindings.json` → `~/.pi/agent/keybindings.json` | **yes — plain static file** |
-| Global skills | `~/gh/skills/enabled-skills.json` → selected symlinks in `~/.agents/skills/` | **selection/content owned by the skills repo; links managed here** |
+| Personal skills | `dot_agents/skills/` → `~/.agents/skills/` | **yes — plain files, explicit commands only** |
 | The chezmoi-runbook skill | `.agents/skills/chezmoi-runbook/SKILL.md` (`/skill:chezmoi-runbook`) | **repo-local only — never installed to HOME** |
 | The provider-usage extension | `dot_pi/agent/extensions/provider-usage.ts` → `~/.pi/agent/extensions/provider-usage.ts` | **yes — plain static file** |
 | The title-screen extension | `dot_pi/agent/extensions/title-screen.ts` → `~/.pi/agent/extensions/title-screen.ts` | **yes — plain static file** |
@@ -140,154 +140,42 @@ and Pi itself via `brew upgrade pi-coding-agent`.
 
 ## Global skills
 
-One checkout, one selection, one discovery directory:
+Pi auto-discovers the files installed from `dot_agents/skills/` into
+`~/.agents/skills/`. No checkout, selection manifest, or Pi `skills` list is
+needed. Use the commands explicitly; none are advertised to the model:
 
-```text
-~/gh/skills/                          source of truth: content + selection
-  enabled-skills.json
-  skills/engineering/code-review/
-
-chezmoi apply
-  ↓
-~/.agents/skills/code-review → ~/gh/skills/skills/engineering/code-review
-  ↓
-Pi auto-discovery (also visible to other agents using this directory)
-```
-
-Pi discovers `~/.agents/skills/`, **not `~/.skills/`**. There is no explicit
-`skills` list in Pi settings, no copied payload, and no cache in this setup.
-The local [brucepucci/skills](https://github.com/brucepucci/skills) fork owns
-content and selection; dotfiles reconciles its symlinks. Skill files follow the
-[global read policy](#approval-defaults), with no per-skill approval rules.
-[mattpocock/skills](https://github.com/mattpocock/skills) is the fork's upstream,
-merged deliberately rather than fetched during apply. `find-skills` is no longer
-selected or installed.
-
-### Customized code review
-
-`code-review` carries our focused/comprehensive PR workflow in the same fork.
-
-- `/skill:code-review Review PR #123` publishes a focused GitHub Comment review
-  with inline findings and a prominent Approve / Request changes recommendation.
-- `/skill:code-review Comprehensive review PR #123` adds correctness, security,
-  and material performance checks. `Pre-merge review` selects the same mode.
-- `/skill:code-review Review the current branch` reports locally, with no
-  GitHub writes. Explicit `draft only` also keeps PR findings in chat.
-
-Both modes use the model and reasoning level selected before invocation. Reviews
-cover the full committed branch diff, not just the last commit. The base is an
-explicit override, the associated PR target, an unambiguously identified original
-branch, or `main` as fallback. Git cannot reliably record original branch names;
-the skill must announce its choice and evidence. Repeat reviews account for
-previous feedback, discussion, and subsequent changes without duplicating open
-findings. For PR reviews, the PR description is the default spec, without a
-permission prompt; an explicitly requested alternative can override it. Local
-reviews retain issue/path/file spec discovery. An empty or unfilled-template PR
-description prompts for the missing spec. The skill rechecks the description
-before publication because requirements can change without a new commit.
-Creating a PR with a spec in its description is a separate, deferred workflow.
-Publication never submits formal Approve or Request changes events or modifies
-source files.
-
-The fork's `skills/engineering/code-review/TESTING.md` lists behavioral acceptance
-scenarios. Smoke tests verify installation wiring, not model compliance or live
-GitHub publication.
-
-### Selection and updates
-
-Before the first apply, clone the fork to `~/gh/skills` (see the root README's
-new-machine steps). Its root `enabled-skills.json` is a JSON array of skill
-**directory** paths relative to the checkout, initially the original 27 skills:
-
-```json
-[
-  "skills/engineering/implement",
-  "skills/engineering/code-review",
-  "skills/productivity/grilling"
-]
-```
-
-Every apply runs `run_before_90-skill-links.sh.tmpl`, which calls
-`scripts/pi-skills.py` with the destination HOME. It validates all input, then
-creates/updates selected symlinks and removes deselected checkout-owned links.
-Each entry must resolve inside the checkout and contain an in-checkout SKILL.md.
-Links use directory basenames; hidden names and duplicate names (case-insensitive)
-are rejected, as are duplicate directories, traversal and glob patterns. Missing
-checkout/manifest/files and malformed JSON fail clearly. `[]` removes all links
-targeting this checkout, including dangling ones, without deleting content.
-
-Unrelated directories, files, symlinks and runtime locks remain untouched. If an
-unrelated entry occupies a selected name, apply fails before changing links or
-managed files; inspect and move/remove that entry explicitly rather than letting
-apply overwrite it. `~/.agents` and its `skills` directory must be real directories,
-not symlinks. Skill frontmatter remains Pi's responsibility: invalid YAML or
-missing descriptions produce Pi diagnostics and the skill is not loaded.
-
-| Change | Pick it up with |
+| Command | What it does |
 |---|---|
-| Edit a selected skill or its supporting files | `/reload` in Pi |
-| Add/remove a path in the manifest | `chezmoi apply`, then `/reload` |
-| Rename/delete a selected skill directory | Update its manifest entry, apply, then `/reload` |
-| Update content from the fork | Synchronize the checkout yourself, then `/reload`; apply too if the selection changed |
+| `/skill:grilling` | Stress-test a plan in rounds of questions. |
+| `/skill:to-spec` | Confirm the testing approach, then open a spec issue in the current GitHub repo. It asks before publishing if the destination or `ready-for-agent` label mapping is unclear. |
+| `/skill:wait-what` | Re-pitch the last message in simplified technical English. |
 
-Local edits, including uncommitted changes, are live through the links. Apply is
-offline and never pulls, clones, copies, or deletes skill content. A missing
-directory still listed in the manifest is an error, not an implicit deselection.
-Removed entries stop loading when their checkout links are removed; files stay in
-the checkout. This selection also affects other agents using `~/.agents/skills/`.
-Unrelated user/project skills are preserved; avoid duplicate names in other
-discovery locations. `chezmoi diff` and `--dry-run` don't run the link hook, so
-individual link changes appear only in apply's output.
+Edit the source files here, then `chezmoi apply` and `/reload` in open Pi
+sessions. Skill files follow the [global read policy](#approval-defaults).
+The imported files retain their MIT notices from
+[Matt Pocock's skills](https://github.com/mattpocock/skills).
 
-Maintain and publish changes in the fork. Follow
-[Maintain and update the skills fork](developing.md#maintain-and-update-the-skills-fork)
-for upstream merges. `npx skills update` and `pi update --extensions` do not
-update this checkout or its selection.
+### Migrate from checkout symlinks
 
-### Migration from cache paths or old CLI installs
+On the first full apply, the `run_once_before` migration unlinks entries in
+`~/.agents/skills/` that point into `~/gh/skills`, including dangling links,
+before chezmoi installs the three directories. It does not touch the old
+checkout, unrelated entries, locks, or the retired skill cache. If a personal
+skill name is already occupied by an unrelated file, directory, or symlink,
+apply stops before unlinking anything. Inspect and move the conflict aside
+before retrying. Both discovery parents must be real directories.
 
-Apply replaces the old settings file's explicit `skills` list, removing both
-hashed cache paths and direct checkout paths. It reuses existing checkout-owned
-symlinks and removes unselected ones, so unselected in-progress skills no longer
-leak into discovery. Restart Pi or run `/reload`; selected skills should resolve
-through `~/.agents/skills/` without collisions. Old `~/.cache/dotfiles/pi-skills/`
-content is no longer referenced by this setup; apply leaves it untouched.
+From the configured source directory (`chezmoi cd`), preview both the file
+changes and the migration plan without writing to HOME:
 
-Old CLI-installed **copies** are not checkout symlinks, so apply preserves them
-and fails on a selected-name conflict. The installer and automatic `find-skills`
-installation are retired. For these copies, configure and validate the manifest
-first, then inspect `~/.agents/.skill-lock.json`. Remove only registrations with
-`sourceType: "github"` and `source: "brucepucci/skills"`, plus `find-skills` only if
-registered to `vercel-labs/skills`, using their explicit names:
-
-```bash
-npx --yes skills@latest remove --global --skill <verified-names> --yes
+```sh
+chezmoi diff
+chezmoi execute-template < run_once_before_90-migrate-skill-links.sh.tmpl | /bin/sh -s -- --preview
 ```
 
-This is a **manual one-time operation**, not an apply hook. The CLI updates its
-own lock and removes shared canonical payloads and agent copies globally; other
-agents using those copies are affected. Preserve unrelated registrations and
-unregistered user skills. Run `chezmoi apply` after cleanup to create the selected
-links, then restart Pi or run `/reload`. Do not re-run the old
-installer from a stale dotfiles checkout or it can recreate the copies.
-
-Run `/skill:setup-matt-pocock-skills` once per project when adopting the
-engineering workflow. It proposes issue-tracker, triage-label and domain-doc
-configuration; it does not install/update skills or fix compatibility. Upstream
-instructions can mention a `Skill` tool and research subagents that stock Pi
-does not provide; loading locally does not translate those instructions.
-The selected
-`code-review` skill explicitly discloses sequential review passes when subagents
-are unavailable.
-
-This repo's reviewed setup lives in `docs/agents/`, linked from AGENTS.md:
-GitHub Issues for the current repo, default triage labels, and single-context
-domain docs created lazily. Other projects run setup separately; this is not a
-global issue destination. Apply does not run setup or create GitHub labels.
-
-Tier-1 tests provide a disposable local checkout, reject npx invocations, and
-check link ownership, migration, manifest changes, failure handling, and Pi's real
-collision-free discovery offline.
+`chezmoi diff` does not run the hook. After reviewing both previews, run a full
+`chezmoi apply` with scripts enabled, then `/reload` or restart Pi. Avoid a
+targeted apply during migration: it can skip the cleanup hook.
 
 ## The chezmoi-runbook skill (project-local)
 
@@ -313,7 +201,7 @@ These global components are no longer installed; the runbook is now local:
 
 | Removed component | Installed path removed by `chezmoi apply` |
 |---|---|
-| Experimental chezmoi grilling and grill-me copies (replaced by checkout symlinks) | `~/.pi/agent/skills/{grilling,grill-me}/` |
+| Experimental chezmoi grilling and grill-me copies | `~/.pi/agent/skills/{grilling,grill-me}/` |
 | Former global chezmoi-runbook skill (now project-local) | `~/.pi/agent/skills/chezmoi-runbook/` |
 | Vendored code review skill (`/skill:code-review-skill`, guides, templates, analyzer) | `~/.pi/agent/skills/code-review-skill/` |
 | Package-update prompt extension (`/update-pi-packages`, startup package checks) | `~/.pi/agent/extensions/package-update-prompt.ts` |
