@@ -45,20 +45,11 @@ private repo.
 ```
 Brewfile                   # Homebrew installs stock ttt; setup trusts only
                             # the upstream formula (docs/ttt.md)
-dot_zshrc.tmpl              # interactive shell: options, history, aliases,
+dot_zshrc                  # interactive shell: options, history, aliases,
                             # EDITOR/VISUAL (ttt-editor, otherwise vim),
                             # clipboard helpers (clipcopy/clippaste, over
-                            # pbcopy/pbpaste), prompt; the pi() wrapper --
-                            # every new conversation gets
-                            # its own named tmux session (never attaches) and
-                            # probes the viewing terminal for the theme side;
-                            # pi() goes bare inside Herdr desktop/core
-                            # terminals (nonempty HC_TERMINAL_ID), even
-                            # under PI_TMUX_WRAP=force; no legacy TUI guard
-                            # TWO conditional renders: tmux_wrap=off defaults
-                            # PI_TMUX_WRAP to never; a pinned theme renders
-                            # PI_THEME_PINNED (the wrapper must not inject
-                            # --use-theme over the pin). Guarded fzf /
+                            # pbcopy/pbpaste), prompt; pi() only guards
+                            # Homebrew self-updates. Guarded fzf /
                             # zsh-autosuggestions / zsh-syntax-highlighting
                             # blocks after compinit; syntax-highlighting is
                             # sourced LAST (it wraps ZLE widgets at load).
@@ -87,8 +78,7 @@ settings.toml              # THE SETTINGS users edit, visible at the repo
                             # root: theme (light|dark|system), light_theme,
                             # dark_theme -- names resolved against themes/,
                             # browsed in the iTerm2-Color-Schemes README
-                            # gallery -- and tmux_wrap (on|off):
-                            # whether pi conversations get tmux sessions
+                            # gallery
 themes/                    # the committed theme mirror (never installed):
                             # a verbatim copy of iTerm2-Color-Schemes'
                             # ghostty/ directory; themes/SOURCE.md records
@@ -171,8 +161,9 @@ Herdr keys.json; other keys, core config, and runtime/layout geometry stay
 unmanaged. On a fresh machine, open Herdr once, then apply again to patch its
 vendor-generated keys. Pi's keybindings.json is managed; run `/reload` in open
 Pi conversations after applying. Default main
-layout follows repo themes; layout theme/color overrides can take precedence. Pi 1.5 reports OSC 7501 natively; nonempty
-`HC_TERMINAL_ID` skips tmux even under force so handshake/status reach core.
+layout follows repo themes; layout theme/color overrides can take precedence.
+Run Pi directly in a core terminal so its native OSC 7501 handshake and
+status reports reach core.
 Legacy TUI guards/wrapper/integration are retired. Apply removes only the
 legacy config/reporter, preserving runtime; stopping/uninstalling is manual
 after checking live sessions. For setup, migration, remote access, or

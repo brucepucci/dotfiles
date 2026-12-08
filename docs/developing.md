@@ -39,7 +39,7 @@ cross-agent convention). The two should not drift apart; update both.
 
 ```zsh
 chezmoi cd                 # -> ~/.local/share/chezmoi (this repo)
-"$EDITOR" dot_zshrc.tmpl   # or another source file
+"$EDITOR" dot_zshrc        # or another source file
 scripts/smoke-test.sh      # verify every change in a scratch home
 chezmoi diff               # review what apply would change
 chezmoi apply              # install when intended
@@ -108,11 +108,8 @@ the result the way real sessions do. It covers:
   no orphan hexes, roles verbatim, pi rides the indexed slots)
 - the tmux config's shape (extended keys, clipboard, truecolor — file
   shape only, no tmux binary needed)
-- the pi→tmux wrapper with fake tmux+pi shims (creates named sessions,
-  never attaches, probe fallbacks, all the fall-through guards — including
-  bare pi inside Herdr desktop/core terminals (nonempty `HC_TERMINAL_ID`),
-  even under `PI_TMUX_WRAP=force`; an empty marker still wraps, bypass
-  preserves pi arguments, and legacy `HERDR_ENV` no longer bypasses)
+- Pi launch with fake Pi and tmux shims: Pi runs directly with unchanged
+  arguments, and the shell guard refuses self-updates of the Homebrew binary
 - Herdr desktop migration: the Brewfile selects cask `herdr-app`, not the
   legacy formula; no `herdr()` wrapper remains; fresh and upgrade applies
   render telemetry off and app appearance/theme selection, remove the exact
@@ -128,13 +125,11 @@ the result the way real sessions do. It covers:
   Ghostty; custom/sparse themes and theme-swap regeneration.
   Offline tests do not prove interactive core onboarding or live OSC 7501
   reporting; verify those manually in the app
-- `tmux_wrap` on/off rendering (second apply against a flipped settings
-  file via `DOTFILES_SETTINGS_FILE`)
 - the shell integrations' shape (fzf/autosuggestions/syntax-highlighting
   source after compinit; ghost text is indexed color 8;
   zsh-syntax-highlighting sourced LAST)
-- sparse custom themes emitting role hexes; pinned-theme mode rendering
-  `PI_THEME_PINNED`
+- sparse custom themes emitting role hexes; pinned appearance changing
+  Pi and Herdr settings, not `~/.zshrc`
 - the project-local chezmoi-runbook skill: valid frontmatter, working links
   to AGENTS.md's verification section and this maintainer guide,
   no duplicated command blocks, and no installation under HOME; when pi is
@@ -211,9 +206,9 @@ whole themes directory. GUI preference writes are replaced by apply; fold
 preferences worth keeping into the template deliberately. Layout-local
 theme/color overrides can take precedence: use the default main layout to
 follow repo themes, preserving geometry and runtime state. Core's default
-login shell is sufficient. Pi 1.5 reports OSC 7501 natively; tmux
-blocks its handshake and reports, so nonempty `HC_TERMINAL_ID` bypasses
-wrapping even under `PI_TMUX_WRAP=force`. No legacy state extension is needed.
+login shell is sufficient. Run Pi directly in a core terminal: tmux blocks
+Pi's native OSC 7501 handshake and status reports. No legacy state extension
+is needed.
 
 Migration stops the old daemon only after the user has checked and finished
 live sessions, then explicitly uninstalls the old formula. Apply only removes
@@ -271,7 +266,7 @@ and an edit prompts; decline the edit if you're only testing. The offline test
 distinguishes headless asks from hard denials; it doesn't drive the TUI.
 
 ### Edit shell config
-Edit `dot_zshrc.tmpl` / `dot_zprofile` / `ps1.zsh`, apply, and run the
+Edit `dot_zshrc` / `dot_zprofile` / `ps1.zsh`, apply, and run the
 smoke test (it asserts the structural invariants: integrations after
 compinit, syntax-highlighting last, indexed colors). New interactive-shell
 windows pick it up; existing ones need a restart.
@@ -424,7 +419,6 @@ git push -u origin <topic>
 gh pr create --fill
 ```
 
-pi does the heavy lifting inside a wrapped session (see [pi.md](pi.md));
-the review loop it built this repo for applies to the repo itself: stage
-the hunks you're keeping, read the diff, then merge. CI must be green —
+The review loop applies to this repo too: stage the hunks you're keeping,
+read the diff, then merge. CI must be green —
 it's the same tier-1 smoke test you ran locally.

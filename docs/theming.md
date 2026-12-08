@@ -14,7 +14,7 @@ the next section and stop.
 
 ## The settings (settings.toml, at the repo root)
 
-Four settings, no hex, no per-app themes:
+Three settings, no hex, no per-app themes:
 
 ```toml
 theme = "system"              # "system" | "light" | "dark"
@@ -22,7 +22,6 @@ light_theme = "Paper Crane"  # theme names — browse the gallery in
                               # iTerm2-Color-Schemes' README; the names
                               # are the file names of the mirror in themes/
 dark_theme = "Paper Crane: Midnight Ink"
-tmux_wrap = "on"              # "on" | "off" — pi in detachable tmux sessions?
 ```
 
 - **`light_theme` / `dark_theme`** are theme names, typed exactly as the
@@ -33,8 +32,6 @@ tmux_wrap = "on"              # "on" | "off" — pi in detachable tmux sessions?
 - **`theme`** picks the mode: `system` follows the OS light/dark appearance
   live (Ghostty and Herdr auto-switch their pairs, delta detects per
   invocation); `light`/`dark` pin the managed surfaces.
-- **`tmux_wrap`** is a behavior knob, not a color one — documented in
-  [tmux.md](tmux.md) and [pi.md](pi.md).
 
 To change anything: edit `settings.toml`, then `chezmoi diff && chezmoi
 apply`. Managed surfaces follow; Herdr layout-local theme/color overrides
@@ -67,7 +64,7 @@ chezmoiignored) under the same name and the resolver reads it first.
 The script is stdlib-only Python with a query interface
 (`appearance`, `--setting <k>`, `--pi <name>`, `--hexes <name>...`, ...).
 `DOTFILES_THEMES` and `DOTFILES_SETTINGS_FILE` let tests point it
-elsewhere — that's how the smoke test renders off-variants without
+elsewhere — that's how the smoke test renders alternate modes without
 touching the repo's settings.
 
 ## What each surface renders
@@ -108,14 +105,11 @@ The deliberate exceptions in pi's themes:
 - `theme = "system"` (default): everything follows the OS live. Ghostty
   switches itself; Herdr selects its generated pair with `appearance` omitted
   from app settings; delta probes `defaults read -g
-  AppleInterfaceStyle` per invocation; the pi wrapper asks the terminal
-  before creating the session (pi's own detection can't see through the
-  tmux layer — see [pi.md](pi.md)).
+  AppleInterfaceStyle` per invocation; Pi selects a side of its generated
+  pair using its own terminal detection.
 - `theme = "light"` / `"dark"`: the pin renders a single theme into
-  Ghostty's config, a single theme into pi's `settings.json`, and Herdr's
-  settings set `appearance` to the
-  pinned side (keeping the generated pair), and the pi wrapper skips its probe
-  entirely (injecting `--use-theme` would override the pin).
+  Ghostty's config and Pi's `settings.json`; Herdr's settings set
+  `appearance` to the pinned side (keeping the generated pair).
 
 ## The rules (what keeps this from rotting)
 
@@ -160,5 +154,3 @@ The indexed ttt theme needs no generation; see [ttt.md](ttt.md#appearance).
   generated theme pair, and mode (`appearance` omitted for system)
 - `private_dot_config/herdr-app/themes/dotfiles-{light,dark}.json.tmpl` →
   native Herdr themes from the same resolved terminal palettes as Ghostty
-- `dot_zshrc.tmpl` → two conditional renders (tmux_wrap default, pinned
-  theme)

@@ -8,8 +8,7 @@ is served through chezmoi's hidden .chezmoidata machinery:
   theme.py appearance            # JSON: mode, both theme names, both themes'
                                  # full resolved palettes -- what every
                                  # template renders from
-  theme.py --setting <k>         # one of: theme, light_theme, dark_theme,
-                                 # tmux_wrap
+  theme.py --setting <k>         # one of: theme, light_theme, dark_theme
   theme.py <name>                # JSON: {terminal, roles} for one theme
   theme.py --get <name> <path>   # one value, e.g. roles.bg
   theme.py --hexes <name>...     # every hex the theme(s) define
@@ -270,7 +269,6 @@ def pi_vars(term, roles):
 # ---------------------------------------------------------------------------
 
 SETTING_KEYS = ("theme", "light_theme", "dark_theme")
-OPTIONAL_SETTING_KEYS = ("tmux_wrap",)
 SETTINGS_FILE = os.environ.get("DOTFILES_SETTINGS_FILE") or os.path.join(
     REPO, "settings.toml")
 SETTINGS_BASENAME = os.path.basename(SETTINGS_FILE)
@@ -279,7 +277,7 @@ SETTINGS_BASENAME = os.path.basename(SETTINGS_FILE)
 def read_settings():
     if not os.path.isfile(SETTINGS_FILE):
         die("%s is missing from the repo root -- it holds the appearance "
-            "settings (theme, light_theme, dark_theme) and tmux_wrap"
+            "settings (theme, light_theme, dark_theme)"
             % SETTINGS_BASENAME)
     settings = {}
     for line in open(SETTINGS_FILE, encoding="utf-8"):
@@ -294,12 +292,6 @@ def read_settings():
     if settings["theme"] not in ("system", "light", "dark"):
         die("%s: theme must be system, light, or dark -- got '%s'"
             % (SETTINGS_BASENAME, settings["theme"]))
-    # tmux_wrap is optional and defaults to on; anything but on/off is a
-    # typo, not a choice -- fail the apply loudly.
-    settings.setdefault("tmux_wrap", "on")
-    if settings["tmux_wrap"] not in ("on", "off"):
-        die("%s: tmux_wrap must be on or off -- got '%s'"
-            % (SETTINGS_BASENAME, settings["tmux_wrap"]))
     return settings
 
 
@@ -364,8 +356,8 @@ def main():
         sys.exit(2)
 
     if args[0] == "--setting":
-        if len(args) != 2 or args[1] not in SETTING_KEYS + OPTIONAL_SETTING_KEYS:
-            die("usage: --setting <theme|light_theme|dark_theme|tmux_wrap>")
+        if len(args) != 2 or args[1] not in SETTING_KEYS:
+            die("usage: --setting <theme|light_theme|dark_theme>")
         print(read_settings()[args[1]])
         return
 

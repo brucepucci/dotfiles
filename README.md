@@ -25,14 +25,14 @@ New to the repo? Each tool has its own page in [docs/](docs/):
 | Tool / area | Doc | What it covers |
 |---|---|---|
 | ttt | [docs/ttt.md](docs/ttt.md) | terminal-palette theme, local and SSH checks, migration from Neovim |
-| zsh | [docs/zsh.md](docs/zsh.md) | the one-shell design, history, prompt, shell keybindings & aliases, clipboard helpers, the pi wrapper, secrets |
+| zsh | [docs/zsh.md](docs/zsh.md) | the one-shell design, history, prompt, shell keybindings & aliases, clipboard helpers, Pi update guard, secrets |
 | Ghostty | [docs/ghostty.md](docs/ghostty.md) | the terminal — appearance, ssh terminfo auto-install, the font, themes generated from this repo's mirror |
 | Colors | [docs/theming.md](docs/theming.md) | shared terminal and Pi palettes from one committed mirror |
 | tmux + SSH | [docs/tmux.md](docs/tmux.md) | detachable sessions, the phone/SSH workflow, the managed config explained |
 | SSH address book | [docs/ssh.md](docs/ssh.md) | shared Mac host aliases, local credentials, canonical host identities |
 | Herdr | [docs/herdr.md](docs/herdr.md) | herdr-app desktop + herdr-core backend, native Pi status, legacy TUI migration |
 | Git tooling | [docs/git.md](docs/git.md) | gitconfig, delta, lazygit, gh — the shell side |
-| pi | [docs/pi.md](docs/pi.md) | the coding agent: settings, themes, the tmux wrapper, keys |
+| pi | [docs/pi.md](docs/pi.md) | the coding agent: settings, themes, packages, keys |
 | Maintaining this repo | [docs/developing.md](docs/developing.md) | the developer guide: editing, testing, common tasks, rules |
 
 ## Why it looks like this
@@ -66,10 +66,9 @@ The decisions, so future-you doesn't have to re-derive them:
   listed in `.chezmoiignore`) holds the keys; pi's `auth.json` and session
   transcripts are unmanaged too.
 - **tmux only for detachability.** Local windows are Ghostty's job; tmux
-  exists so sessions survive disconnects and rejoin from anywhere — and
-  `pi` wraps itself automatically outside [Herdr](docs/herdr.md). Herdr's
-  desktop app uses core-owned terminals with a live Agents panel; Pi runs
-  bare there so its native status reports reach core.
+  keeps manually started sessions alive across disconnects. In
+  [Herdr](docs/herdr.md), core keeps terminals running; launch Pi directly
+  so its native status reports reach the Agents panel.
 
 ## New machine
 
@@ -199,21 +198,20 @@ skill content and selection; chezmoi manages only its symlinks in
 
 ## Changing the settings
 
-Four settings in [settings.toml](settings.toml), right at the repo root —
+Three settings in [settings.toml](settings.toml), right at the repo root —
 no hex, no per-app themes:
 
 ```toml
 theme = "system"                   # "system" | "light" | "dark"
 light_theme = "Paper Crane"
 dark_theme = "Paper Crane: Midnight Ink"
-tmux_wrap = "on"                   # "on" | "off": pi in detachable tmux sessions?
 ```
 
 `light_theme`/`dark_theme` are theme names resolved against the mirror
 committed in `themes/` (browse the gallery in
 [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes)'
-README); `theme` picks follow-the-OS vs pinned; `tmux_wrap` is the
-one behavior knob. Edit, `chezmoi diff && chezmoi apply`, and the themed
+README); `theme` picks follow-the-OS vs pinned.
+Edit, `chezmoi diff && chezmoi apply`, and the themed
 surfaces follow, including Herdr's default main layout; layout theme/color
 overrides can take precedence. See [docs/theming.md](docs/theming.md) for
 what renders where. Palettes live in this repo, so theme rendering needs
@@ -228,7 +226,7 @@ work.
 
 ```zsh
 chezmoi cd                  # -> ~/.local/share/chezmoi
-"$EDITOR" dot_zshrc.tmpl
+"$EDITOR" dot_zshrc
 chezmoi diff                # review
 chezmoi apply               # install
 ```
@@ -243,20 +241,10 @@ The test pyramid, color-system rules, and rollback are in
 
 ## Picking up from another device (SSH)
 
-The Mac is a server for your working sessions. pi conversations are
-already detachable. **From a terminal tab** (the default path), typing
-`pi` starts a new conversation in its own named tmux session:
-
-```bash
-cd code/chezmoi
-pi                   # new tmux session "chezmoi" (hint printed), pi inside
-# ... work; leave by closing the terminal or Ctrl-b d — the session lives on
-tmux a -t chezmoi    # rejoin from ANY terminal: desk, laptop, phone over SSH
-```
-
-The session dies when pi exits, so `tmux ls` lists exactly the live
-conversations. Anything that isn't pi — ttt, a dev server — wraps by
-hand: `tmux new -s work` … `tmux attach -t work`.
+Pi runs in the current terminal. To keep a conversation running after
+closing a plain terminal or disconnecting SSH, start a
+[tmux session](docs/tmux.md) first: `tmux new -s work`, then `pi`. Detach
+with `Ctrl-b d` and rejoin from a shell on the Mac with `tmux a -t work`.
 
 **Or use [Herdr desktop/core](docs/herdr.md):** open an app terminal and
 type `pi` — it runs bare, and native status reports feed the Agents panel.
@@ -267,11 +255,7 @@ on the Mac. Pick one persistence layer per conversation, not both layered.
 
 Why this works from anywhere: the SSH session reads the same `~/.zshrc`
 as the desk terminal (same history, same prompt), and the prompt and pi's
-TUI render in the *viewing* terminal's palette — SSH
-from a light-mode phone and everything renders light, automatically,
-because the terminal in your hand decides. The pi wrapper even probes the
-connecting terminal for its light/dark side before creating the session,
-because pi's own detection can't see through the tmux layer.
+TUI use indexed colors from the *viewing* terminal's palette.
 
 Getting in: enable **Remote Login** (System Settings → General → Sharing);
 use Blink Shell or Termius on the phone; put both ends on
@@ -290,7 +274,7 @@ troubleshooting.
 | Run the test suite | `scripts/smoke-test.sh` |
 | Change the shared palettes | edit `settings.toml` → `chezmoi apply` |
 | Edit a file / open a project | `ttt <file>` / `ttt .` |
-| List / rejoin pi conversations (from a terminal tab) | `tmux ls` / `tmux a -t <name>` |
+| List / rejoin manual tmux sessions | `tmux ls` / `tmux a -t <name>` |
 | Herdr desktop / core terminal attach | Open Herdr / `hc attach <terminal-id>` — see [docs/herdr.md](docs/herdr.md) |
 | Resume last pi conversation | `pi -c` |
 | The maintainer's guide | [docs/developing.md](docs/developing.md) |
@@ -309,17 +293,10 @@ and is unavailable in unrelated projects; it points to AGENTS.md and
   [editor checks](docs/ttt.md#verify) if behavior changes.
 - **pi** — unpinned Homebrew formula; `brew upgrade pi-coding-agent` lands
   the latest (plus its model catalogs). Never `pi update` for the binary —
-  it lives in a brew-owned keg, the formula turns pi's own version check
-  off, and the shell wrapper requires an explicit package/model target
-  before `pi update` passes through: bare, `self`/`pi`,
-  `--self`/`--force`/`--all`, targetless trust flags (`-a`, `--approve`,
-  …), empty positionals, and any unlisted flag all refuse — default-deny.
-  Its npm
-  packages — the `packages` entries in
-  [docs/pi.md](docs/pi.md#packages-npm-extensions) — update separately:
-  `pi update --extensions` moves all unpinned specs,
-  `pi update npm:@gotgenes/pi-permission-system` one; those fall through
-  the wrapper. Run from `$HOME` to update only user-scope packages, then
+  the [shell guard](docs/pi.md#launch-and-updates) requires an explicit
+  package or model target. For npm packages, `pi update --extensions`
+  updates all unpinned specs and `pi update npm:@gotgenes/pi-permission-system`
+  updates just that package. Run from `$HOME` to update only user-scope packages, then
   restart pi to load changed code. This setup no longer checks for package
   updates or provides `/update-pi-packages`; updates are manual.
   Pin `@<version>` to freeze a package.

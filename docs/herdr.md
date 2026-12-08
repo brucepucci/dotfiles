@@ -108,10 +108,6 @@ untouched; never reset/delete whole runtime directories for a theme change.
 
 ## pi inside Herdr
 
-A nonempty `HC_TERMINAL_ID` makes the `pi()` wrapper skip tmux, even with
-`PI_TMUX_WRAP=force`. An empty marker does not bypass wrapping. The old
-`HERDR_ENV` marker has no special meaning. See [pi.md](pi.md).
-
 Pi 1.5 reports agent state natively through the Program Status Protocol
 (OSC 7501). Core receives those reports directly; **no legacy integration
 extension is needed**. tmux blocks both the protocol handshake and status
@@ -121,10 +117,7 @@ Pi's indexed theme slots follow the viewing Herdr terminal's generated
 palette, with the existing xterm-cube/tool-tint/sparse-theme exceptions
 explained in [theming.md](theming.md#the-ssh-rule-indexed-colors-not-hexes).
 
-After applying, open a new shell in the app (or source `~/.zshrc`) and
-launch Pi outside any existing tmux session. Applying cannot move an
-already-running Pi out of tmux. `hc get <terminal-id>` shows the core's
-observed process and agent status.
+`hc get <terminal-id>` shows the core's observed process and agent status.
 
 ## Persistence and remote access
 
