@@ -26,10 +26,10 @@
 # These themed surfaces render from the two theme names:
 #   Ghostty        the theme itself (light:/dark: pair when theme=system)
 #   zsh prompt     indexed colors 0-15, inherited from the terminal palette
+#   ttt editor     terminal defaults and indexed colors, same as the prompt
 #   delta/git      diffs in the theme's own ANSI palette (no bat themes)
 #   pi TUI         themes in the palette's own indexed slots -- they follow
 #                  the viewing terminal, even over SSH
-#   nvim + lualine a colorscheme generated from the palette's 16 colors
 #   Herdr desktop  generated native theme pair: same terminal palettes as
 #                  Ghostty, with UI derived by Herdr; live OS mode or pin
 #                  follows theme above. Default main layout follows these;

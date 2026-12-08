@@ -7,13 +7,12 @@
 # repo's scope; see README).
 
 # --- editor ---------------------------------------------------------------
-brew "neovim"               # 0.12+ REQUIRED: nvim-treesitter main branch, vim.hl
+tap "eugenioenko/ttt"
+brew "eugenioenko/ttt/ttt"   # stock; trust this formula explicitly during setup
 
-# --- pickers and search ---------------------------------------------------
-brew "ripgrep"              # snacks.picker grep -- no fallback, <leader>fs needs it
-brew "fd"                   # snacks.picker file finding (falls back to find)
-brew "fzf"                  # shell fuzzy-find: Ctrl-R/Ctrl-T/Alt-C, wired in
-                            # ~/.zshrc; nvim's picker has its own matcher
+# --- search ---------------------------------------------------------------
+brew "ripgrep"              # agent/shell search and ttt workspace search
+brew "fzf"                  # shell fuzzy-find: Ctrl-R/Ctrl-T/Alt-C
 
 # --- shell quality of life ----------------------------------------------
 # Guarded blocks in ~/.zshrc source these after compinit; a machine without
@@ -23,25 +22,15 @@ brew "zsh-autosuggestions"     # fish-style ghost-text suggestions from history
 brew "zsh-syntax-highlighting" # live command-validity coloring (red before Enter)
 
 # --- git / review ---------------------------------------------------------
-brew "lazygit"              # <leader>gg
+brew "lazygit"              # standalone Git UI
 brew "git-delta"            # pager for `git diff` and lazygit; set in ~/.gitconfig
 brew "gh"                   # REQUIRED to clone this private repo -- see README
 
-# --- language servers -----------------------------------------------------
-# From Homebrew rather than Mason: one package manager, versions visible here.
-brew "ruff"                 # python lint + format -- `ruff server`
-brew "pyright"              # python types -- provides pyright-langserver
-brew "lua-language-server"  # lua_ls, for editing this config
-
 # --- python ---------------------------------------------------------------
 brew "uv"                   # envs and packaging
-brew "ipython"              # the REPL iron.nvim drives (<leader>`)
 
-# --- build / runtime ------------------------------------------------------
-brew "tree-sitter-cli"      # nvim-treesitter `main` compiles parsers (needs >= 0.26.1)
-brew "node"                 # pulled in by pi-coding-agent (below) anyway; explicit
-                            # because markdown-preview.nvim's fallback build
-                            # shells out to npm when upstream ships no binary
+# --- runtime --------------------------------------------------------------
+brew "node"                 # Pi and the repo's JavaScript test harnesses
 brew "fastfetch"            # banner in ~/.zshrc (guarded, optional)
 
 # --- coding agent ---------------------------------------------------------
@@ -65,8 +54,7 @@ brew "pi-coding-agent"
 brew "tmux"
 
 # --- macOS: the GUI pieces -----------------------------------------------
-# The config and the zsh prompt render Nerd Font glyphs (diagnostics,
-# markdown icons, the prompt's git branch mark). Ghostty ships one as its
+# The zsh prompt and lazygit use Nerd Font glyphs. Ghostty ships one as its
 # default face, but Terminal.app and iTerm2 do not — without setting the
 # font there by hand, glyphs show as placeholder boxes. Ghostty is the
 # terminal this setup standardizes on; the colors it renders come from

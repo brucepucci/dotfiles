@@ -12,40 +12,21 @@ cross-agent convention). The two should not drift apart; update both.
 
 ## The golden rules
 
-1. **The source of truth is this repo.** Everything under `$HOME` —
-   `~/.config/nvim`, `~/.zshrc`, all of it — is a build artifact. Edit the
-   source, then `chezmoi apply`. Never hand-edit a target; apply will
-   overwrite your work.
+1. **The source of truth is this repo.** Files managed under `$HOME` are
+   build artifacts. Edit the source, then `chezmoi apply` when ready.
 2. **macOS only.** One install target: a Mac with Homebrew and zsh. The
    one remote story is being SSH'd *into* the Mac. No cross-platform
    branches, no Linux CI, no distro caveats — if a change only makes sense
    on another OS, it doesn't belong here.
-3. **Loud failures.** No `pcall(require, ...)` guards around plugin
-   requires — that pattern turned a fixable startup error into months of
-   silent, dead LSP once already. `pcall` is fine where failure is
-   genuinely expected (`vim.treesitter.start` on a filetype with no
-   parser).
-4. **Homebrew where available.** Language servers come from the Brewfile,
-   never Mason. Herdr desktop uses the `herdr-app` cask; core has no formula
-   and requires the app's explicit first-launch **Install it for me** step.
-   Ongoing app/core updates use the vendor UI (the cask auto-updates).
-   Apply never runs a backend installer. See [herdr.md](herdr.md).
-5. **Prefer built-ins.** Neovim 0.12 already provides commenting,
-   LSP keymaps, and the LSP framework. Don't add plugins for those. The
-   "used to be plugins" table in the in-editor tools doc
-   (`private_dot_config/nvim/docs/tools.md`) is the reminder.
-6. **Colors: no hardcoded hex or theme name in a managed file, ever.**
-   Render from the resolver or read the generated module. See
-   [theming.md](theming.md) — the smoke test enforces this.
-7. **Secrets never go in this repo.** They live in `~/.zsh/secrets.zsh`.
-8. **The lockfile is committed.** `lazy-lock.json` is the reproducibility
-   guarantee and makes a bad plugin update bisectable.
-9. **Keymaps are load-bearing muscle memory.** Don't "tidy" them. Notable
-   intentional quirks: the file explorer is `<leader>.` (a leader chord,
-   like every other action); `<C-h/j/k/l>` are uniformly window movement,
-   never actions; terminal mode has no `<C-j>` because the REPL is the
-   bottom split.
-10. **Terminal environment, not fleet provisioning.** This repo owns shared
+3. **Homebrew where available.** Install [ttt](ttt.md) from its
+   upstream formula. Herdr desktop uses the `herdr-app` cask; core requires
+   the app's explicit first-launch **Install it for me** step. Ongoing
+   app/core updates use the vendor UI. Apply never installs packages or
+   backends. See [herdr.md](herdr.md).
+4. **Colors: render from the resolver.** Keep literal hex and theme names
+   out of managed files. See [theming.md](theming.md) for the smoke guard.
+5. **Secrets never go in this repo.** They live in `~/.zsh/secrets.zsh`.
+6. **Terminal environment, not fleet provisioning.** This repo owns shared
     outbound SSH aliases and offline config tests. The private
     [ssh-setup runbook](https://github.com/brucepucci/ssh-setup) owns infrastructure
     onboarding, network/security expectations, recovery, and live verification
@@ -56,12 +37,12 @@ cross-agent convention). The two should not drift apart; update both.
 
 ## The daily loop
 
-```bash
+```zsh
 chezmoi cd                 # -> ~/.local/share/chezmoi (this repo)
-$EDITOR <source file>      # e.g. private_dot_config/nvim/lua/bruce/plugins/foo.lua
+"$EDITOR" dot_zshrc.tmpl   # or another source file
+scripts/smoke-test.sh      # verify every change in a scratch home
 chezmoi diff               # review what apply would change
-chezmoi apply              # install
-scripts/smoke-test.sh      # ~1s; after EVERY change
+chezmoi apply              # install when intended
 ```
 
 `chezmoi doctor` diagnoses chezmoi itself when something's odd;
@@ -98,12 +79,16 @@ run its local scripts from that checkout. No global source change is needed.
 
 ## Verifying changes: the test pyramid
 
-**Tier 1 — `scripts/smoke-test.sh` (~1s, no VM, runs in CI on every push
+**Tier 1 — `scripts/smoke-test.sh` (no VM, runs in CI on every push
 and PR).** Applies the repo into a pristine throwaway HOME and exercises
 the result the way real sessions do. It covers:
 
 - from-scratch apply; fresh login-shell behavior (prompt, shared HISTFILE,
-  brew PATH, aliases, EDITOR fallback when nvim is absent)
+  brew PATH, aliases); single-executable `EDITOR`/`VISUAL` for blocking `ttt`
+  (including filenames with spaces), with the Vim fallback; ttt's indexed
+  theme selection without rewriting other preferences or replacing symlinks
+  (including `~/.config`); exact Neovim cleanup without
+  touching user files or runtime
 - the clipboard helpers (`clipcopy`/`clippaste`) — byte-exact round-trip
   through fake pbcopy/pbpaste shims, with the usage-error, directory,
   multi-argument, missing-file, and `--help` branches all exercised
@@ -117,8 +102,8 @@ the result the way real sessions do. It covers:
 - secrets staying out; Ghostty config containing no shell settings but
   carrying the ssh-terminfo features line (see [ghostty.md](ghostty.md))
 - the prompt's git-marker spacing and blank-line rules
-- light/dark mode wiring (Ghostty theme line, nvim mode module, the
-  delta-theme wrapper exercised with fake `defaults`/`delta` shims)
+- light/dark mode wiring (Ghostty theme line and the delta-theme wrapper
+  exercised with fake `defaults`/`delta` shims)
 - the color system end to end (names resolve from the committed mirror,
   no orphan hexes, roles verbatim, pi rides the indexed slots)
 - the tmux config's shape (extended keys, clipboard, truecolor — file
@@ -151,7 +136,7 @@ the result the way real sessions do. It covers:
 - sparse custom themes emitting role hexes; pinned-theme mode rendering
   `PI_THEME_PINNED`
 - the project-local chezmoi-runbook skill: valid frontmatter, working links
-  to AGENTS.md's verification/plugin sections and this maintainer guide,
+  to AGENTS.md's verification section and this maintainer guide,
   no duplicated command blocks, and no installation under HOME; when pi is
   installed, its resource loader proves discovery from the repo and its
   subdirectories, exclusion in unrelated projects, and project-trust gating
@@ -182,18 +167,9 @@ the result the way real sessions do. It covers:
   session_start reason (pi resets extension UI on each rebind), and the
   tui-only command guards — plus the orphan-hex scan now covers both pi
   extensions (no hardcoded colors)
-- the nvim exit rule, headlessly: `:q` from the last session-holding
-  window closes disposable UI so one quit exits — while terminal splits
-  (live jobs asserted alive), other tabs, `:q!`, unsaved buffers, and
-  quits issued from aux UI keep stock Neovim behavior. Fake `nofile`
-  splits stand in for the explorer, so nothing couples to Snacks'
-  layout; the harness provably fails on a failed assert (the marker is
-  the assertion chunk's last statement) and on unexpected stderr —
-  skipped where nvim is absent, like the EDITOR fallback
 
-`--nvim` additionally restores plugins in the throwaway HOME (~2 min) for
-plugin-level checks. CI runs tier 1 on `macos-latest` with no Ghostty
-installed — the theme mirror is committed in the repo, so a green run
+CI runs tier 1 on `macos-latest` with no Ghostty installed — the theme
+mirror is committed in the repo, so a green run
 there is the standing proof that apply needs no Ghostty. (The resolver's
 palette input is the mirror and nothing else — tier 1 guards that
 behaviorally by resolving with themes/ absent — but the runner still has
@@ -212,55 +188,13 @@ ssh admin@$(tart ip dotfiles-test) # run the README's new-machine steps inside
 tart delete dotfiles-test
 ```
 
-**Tier 3 — in-editor checks**, for nvim changes:
-
-```bash
-nvim --headless "+checkhealth" "+w! /tmp/h.txt" +qa && grep -E 'ERROR|WARNING' /tmp/h.txt
-# and, for LSP changes, confirm clients actually attach (the silent
-# failure this config was rebuilt to prevent):
-nvim --headless some.py '+lua vim.wait(6000, function() return #vim.lsp.get_clients({bufnr=0}) >= 2 end); for _,c in ipairs(vim.lsp.get_clients({bufnr=0})) do print(c.name) end' +qa
-```
-
-Expected noise under `:checkhealth`: snacks runs every module's health
-check even when disabled, so magick/ghostscript/tectonic complaints and
-"no kitty graphics protocol" are about image rendering we don't do. The
-`vim.ui.input` / `vim.ui.select` errors in a headless run are also expected:
-Snacks installs those hooks on `UIEnter`, which headless startup does not fire.
-Both hooks match Snacks after that event. Disabled-module warnings alone are
-not failures of the enabled editor features.
+**Manual editor checks** — for changes to the editor install or shell
+selection, use the [local and SSH checks](ttt.md#verify). The smoke test
+uses PATH fixtures and does not exercise a live editor or SSH connection.
 
 ## Common tasks
 
-### Add an nvim plugin
-Drop a file in `private_dot_config/nvim/lua/bruce/plugins/` returning a
-lazy.nvim spec — they're auto-imported; no `init.lua` edit. Put the
-plugin's own keymaps in its spec (keeps lazy-load triggers accurate).
-Then:
-
-```
-:Lazy sync
-chezmoi re-add ~/.config/nvim/lazy-lock.json   # pick up the lockfile
-```
-
-Commit the lockfile. (First plugin run on a machine: `nvim --headless
-"+Lazy! restore" +qa`.)
-
-### Update plugins
-`:Lazy update`, test, `chezmoi re-add ~/.config/nvim/lazy-lock.json`,
-commit. Skipping the re-add isn't destructive — the lockfile drifts and
-`chezmoi diff` shows it. Bad update? `:Lazy restore` puts everything back
-to the pinned revisions.
-
-### Add an LSP server
-1. Add the formula to `Brewfile` (with a comment saying what it's for).
-2. Add the server name to the `vim.lsp.enable({...})` list in
-   `lua/bruce/plugins/lsp.lua`, plus an entry in the `exes` table there
-   (that's the missing-binary warning).
-3. If it needs settings, add a `vim.lsp.config("<name>", {...})` block
-   above.
-4. Run the tier-3 attach check — silence means running.
-
-### Add any other dependency
+### Add a dependency
 Add it to `Brewfile` under the right section with a comment. The Brewfile
 is documentation as much as machinery — someone (you, later) should be
 able to read why each line exists.
@@ -308,9 +242,9 @@ pi rewrites `~/.pi/agent/settings.json` (`lastChangelogVersion`, and
 whatever you saved via `/model` + Ctrl+S). The file is template-sourced,
 so `chezmoi re-add` **skips** it — fold changes in by hand:
 
-```bash
+```zsh
 chezmoi cd
-$EDITOR dot_pi/agent/settings.json.tmpl   # port defaultModel etc.
+"$EDITOR" dot_pi/agent/settings.json.tmpl   # port defaultModel etc.
 chezmoi diff && chezmoi apply
 ```
 
@@ -428,8 +362,8 @@ issues or labels or runs project setup. The glossary and ADRs are created
 lazily; root glossary files are explicitly ignored by chezmoi, like docs/.
 
 ### Edit the runbook / the project-local skill
-The verification commands live in AGENTS.md ("Verifying a change",
-"After changing plugins"); task-specific guidance lives here. Edit those
+The verification commands live in AGENTS.md ("Verifying a change");
+task-specific guidance lives here. Edit those
 sources directly. `.agents/skills/chezmoi-runbook/SKILL.md` is a committed,
 project-local entry point linking to them, not a generated or installed file.
 Do not duplicate commands in the skill. If headings or paths change, update
@@ -447,18 +381,8 @@ The literal `.agents/` directory is automatically skipped by chezmoi;
 or installation is needed for the local skill.
 
 ### Keep the docs honest
-- Repo docs (`docs/`) — this folder; ignored by chezmoi; edit freely.
-- In-editor docs (`private_dot_config/nvim/docs/`) — installed to
-  `~/.config/nvim/docs/`, reachable via `<leader>?`. Edit the **source**
-  copy and follow the normal loop: `chezmoi diff && chezmoi apply`. Do
-  **not** `chezmoi re-add` these: re-add copies the *target* over the
-  source, so run against an un-applied source edit it silently reverts
-  the edit. `re-add` is only for files a tool rewrites in the target
-  (`lazy-lock.json`); source-edited files get `apply`.
-- The nvim docs' own rule: which-key and `<leader>fk` read the live
-  config and are the source of truth over any written table. Same spirit
-  applies here — when docs and code disagree, fix the docs (or the code),
-  deliberately.
+Repo docs (`docs/`) are ignored by chezmoi. When behavior changes, update
+its tool guide and any affected verification steps.
 
 ## The color system, contributor edition
 
@@ -482,32 +406,10 @@ see [theming.md](theming.md). Contributor-facing summary:
 - The smoke test's color-system step is the drift guard. If you add a
   rendered surface, extend it.
 
-## Designated successors
+## Rollback
 
-If one of these breaks, the intended replacement is already decided:
-
-| Current | Successor | Note |
-|---|---|---|
-| `tpope/vim-surround` | `mini.surround` | different keys: `gsa`/`gsd`/`gsr` |
-| `markdown-preview.nvim` | `toppair/peek.nvim` | Deno-based |
-| `blink.cmp` | built-in `vim.o.autocomplete` | 0.12+; loses docs window & snippet ranking |
-| lazy.nvim | `vim.pack` | built-in, own lockfile; blocked on lazy-loading support |
-| `dlyongemallo/diffview.nvim` | `sindrets/diffview.nvim` | the fork exists only because upstream went quiet in 2024 |
-
-## Health check & rollback
-
-The cadence summary (what to do quarterly / after updates / as needed)
-lives in the README's "Maintenance" section; this is the long-form
-version.
-
-Quarterly: `:checkhealth`, `:Lazy check` in nvim. This is what would have
-caught the old config's dead LSP.
-
-- Bad plugin update → `:Lazy restore`
-- Bad config change → `git revert <sha>` in this repo, then `chezmoi apply`
-- The pre-migration config still runs side by side:
-  `NVIM_APPNAME=nvim-old nvim` (full-revert paths are in the README's
-  Rollback section)
+Revert the source change, review `chezmoi diff`, then apply. Treat a package
+rollback separately from a config rollback.
 
 ## The repo's own workflow
 

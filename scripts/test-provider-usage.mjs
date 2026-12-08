@@ -33,9 +33,8 @@ let jiti;
 try {
 	jiti = createRequire(`${PI_PACKAGE_DIR}/package.json`)("jiti");
 } catch {
-	// Behavioral checks run where pi lives (like the nvim steps in the
-	// smoke test); CI runners have no pi install. The file-presence
-	// assertion in smoke-test.sh still covers the managed path everywhere.
+	// Behavioral checks run where Pi is installed. The file-presence
+	// assertion in smoke-test.sh covers the managed path in CI as well.
 	console.log("  ok  provider-usage harness skipped: pi not installed here");
 	process.exit(0);
 }

@@ -1,5 +1,5 @@
 # lazygit reads diffs through delta, matching what `git diff` shows in the
-# shell. Neovim does not use this -- gitsigns and diffview render their own.
+# shell.
 git:
   diffRenderers:
     - colorArg: always

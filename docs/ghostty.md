@@ -27,9 +27,9 @@ Almost nothing, on purpose:
   which Ghostty auto-switches with the OS appearance live — flip the Mac
   to dark and every Ghostty window follows without a restart. A pinned
   mode (`theme = "light"` or `"dark"`) renders the single name. The
-  terminal therefore shows exactly the palette nvim, lualine, and pi
-  derived from the same theme files — and no Ghostty install is needed
-  to *apply* the config: the palettes come from this repo's mirror.
+  terminal therefore supplies the palette used by the prompt and Pi. No
+  Ghostty install is needed to *apply* the config: the palettes come from
+  this repo's mirror.
 - **The SSH terminfo pair** — `shell-integration-features = ssh-env,ssh-terminfo`
   (see [SSH](#ssh) below): the first `ssh` typed in a Ghostty shell installs
   Ghostty's terminfo on the remote host and caches it; a host that refuses
@@ -51,8 +51,7 @@ file in Application Support.
 ## The font
 
 Ghostty's default face is JetBrains Mono **Nerd Font** — the icon glyphs
-the prompt, pickers, and statusline render (branch marks, file icons,
-diagnostic signs) come from it. The Brewfile installs the font cask
+used by the prompt and lazygit come from it. The Brewfile installs the font cask
 (`font-jetbrains-mono-nerd-font`) so it's available for the *other*
 terminals too — but Terminal.app and iTerm2 do not pick it up
 automatically. If you use one of those, set the font by hand or icons
@@ -72,8 +71,7 @@ the colors.
 ## Keybindings worth knowing
 
 These are Ghostty **defaults**, not customizations — listed because the
-whole workflow leans on them (splits are how pi and nvim sit side by
-side):
+whole workflow leans on them (splits put editing and review beside Pi):
 
 | Key | Action |
 |---|---|

@@ -28,15 +28,14 @@ fi
 # eval "$(mise activate zsh)"
 # eval "$(pyenv init -)"
 
-# Guarded rather than a bare `export EDITOR=nvim`: on a machine where Neovim
-# is not installed yet, an unresolvable EDITOR breaks `git commit`, `crontab -e`
-# and anything else that shells out to it.
-if command -v nvim >/dev/null; then
-  export EDITOR=nvim
-  export VISUAL=nvim
+# Non-login shells (or the user env above) may not have the launcher on PATH.
+[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || path+=("$HOME/.local/bin")
+
+# Use a blocking launcher for Git, but a targeted apply may not install it.
+if [[ -x $HOME/.local/bin/ttt-editor ]] && command -v ttt >/dev/null; then
+  export EDITOR=ttt-editor VISUAL=ttt-editor
 else
-  export EDITOR=vim
-  export VISUAL=vim
+  export EDITOR=vim VISUAL=vim
 fi
 
 # --- History ----------------------------------------------------------------
@@ -209,10 +208,9 @@ alias grep='grep --color=auto'
 # a pipe and a file both arrive. They are interactive-shell functions:
 # every terminal and interactive SSH session into the Mac has them (a
 # scripted `ssh host clipcopy` runs a shell that sources no .zshrc --
-# use pbcopy there). They read and write the Mac's own pasteboard -- the
-# same clipboard nvim's yanks use; the other direction (onto the VIEWING
-# device's clipboard over SSH) stays tmux's OSC 52 copy-mode job
-# (docs/tmux.md).
+# use pbcopy there). They read and write the Mac's own pasteboard; the
+# other direction (onto the VIEWING device's clipboard over SSH) stays
+# tmux's OSC 52 copy-mode job (docs/tmux.md).
 clipcopy() {
   emulate -L zsh
   local usage="usage: <command> | clipcopy  |  clipcopy <file>"

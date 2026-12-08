@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+import json
+import re
+import sys
+
+
+def reject_constant(value):
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
+def select_theme(raw):
+    if not raw.strip():
+        return '{\n  "theme": "dotfiles"\n}\n'
+
+    # Validate without converting numbers, then use their original bytes.
+    decoder = json.JSONDecoder(parse_int=str, parse_float=str, parse_constant=reject_constant)
+    settings = decoder.decode(raw.lstrip(" \t\r\n"))
+    if not isinstance(settings, dict):
+        raise ValueError("must contain a JSON object")
+
+    whitespace = re.compile(r"[ \t\r\n]*")
+
+    def skip_space(pos):
+        return whitespace.match(raw, pos).end()
+
+    field = None
+    opening = raw.index("{") + 1
+    first = pos = skip_space(opening)
+    while raw[pos] != "}":
+        key, end = decoder.raw_decode(raw, pos)
+        start = skip_space(skip_space(end) + 1)  # after the colon
+        value, end = decoder.raw_decode(raw, start)
+        if key.lower() == "theme":
+            field = (start, end, value)
+        pos = skip_space(end)
+        if raw[pos] != ",":
+            break
+        pos = skip_space(pos + 1)
+
+    if field is not None:
+        start, end, value = field
+        return raw if value == "dotfiles" else raw[:start] + '"dotfiles"' + raw[end:]
+    separator = "," + raw[opening:first] if settings else ""
+    return raw[:first] + '"theme": "dotfiles"' + separator + raw[first:]
+
+
+try:
+    updated = select_theme(sys.stdin.buffer.read().decode("utf-8"))
+except ValueError as error:
+    sys.exit(f"ttt settings.json: {error}")
+sys.stdout.buffer.write(updated.encode("utf-8"))
