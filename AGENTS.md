@@ -46,7 +46,7 @@ private repo.
 Brewfile                   # Homebrew installs stock ttt; setup trusts only
                             # the upstream formula (docs/ttt.md)
 dot_zshrc.tmpl              # interactive shell: options, history, aliases,
-                            # EDITOR/VISUAL (ttt --new-window, otherwise vim),
+                            # EDITOR/VISUAL (ttt-editor, otherwise vim),
                             # clipboard helpers (clipcopy/clippaste, over
                             # pbcopy/pbpaste), prompt; the pi() wrapper --
                             # every new conversation gets
@@ -70,6 +70,7 @@ dot_zshrc.tmpl              # interactive shell: options, history, aliases,
 dot_zprofile               # login-shell PATH (Homebrew, ~/.local/bin)
 dot_local/bin/executable_delta-theme.tmpl   # ~/.local/bin: delta, colored for the
                             # configured mode/theme; git + lazygit call it
+dot_local/bin/executable_ttt-editor  # ~/.local/bin: blocking ttt launcher
 dot_gitconfig.tmpl         # delta fallback syntax-theme from the theme files
 private_dot_ssh/private_hosts.conf # Mac SSH address book only; ~/.ssh/config,
                             # private keys, agent settings, and authorized_keys
@@ -186,9 +187,10 @@ provider credentials in `~/.pi/agent/auth.json` — unmanaged, never
 committed. `/login` also supports Z.ai as an alternative to the environment
 variable.
 
-**Editor: ttt, appearance only.** Manage one indexed theme and patch only
-`settings.json`'s `theme` key. Refuse symlinked ttt directories or settings.
-Keep other preferences, keymaps, plugins, and editor integrations unmanaged.
+**Editor: ttt.** Use `ttt-editor` as a single executable for callers that
+must wait. Manage one indexed theme and patch only `settings.json`'s `theme`
+key. Refuse symlinked `.config`, ttt directories, or settings. Keep other
+preferences, keymaps, plugins, and editor integrations unmanaged.
 Apply retires only the exact Neovim paths formerly shipped here. For
 installation, migration, and local/SSH checks, read [docs/ttt.md](docs/ttt.md).
 

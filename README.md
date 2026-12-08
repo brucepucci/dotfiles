@@ -141,6 +141,7 @@ an edit in this repo plus `chezmoi apply`.
 |---|---|---|
 | `~/.zshrc`, `~/.zprofile`, `~/.config/zsh/ps1.zsh` | The shell — every terminal, every SSH session | [zsh.md](docs/zsh.md) |
 | `~/.config/ttt/settings.json` (`theme` only) + `themes/dotfiles.json` | ttt theme selection and an indexed theme that follows the terminal | [ttt.md](docs/ttt.md) |
+| `~/.local/bin/ttt-editor` | Blocking ttt launcher for `EDITOR` and `VISUAL` | [ttt.md](docs/ttt.md) |
 | `~/.config/ghostty/config` + `~/.config/ghostty/themes/` | The terminal's appearance + ssh terminfo auto-install — nothing shell-related; two theme files generated from the mirror | [ghostty.md](docs/ghostty.md) |
 | `~/.tmux.conf` | Detachable sessions: pi's extended-keys, OSC 52 clipboard, truecolor | [tmux.md](docs/tmux.md) |
 | `~/.ssh/hosts.conf` | Shared outbound aliases and canonical host-key names; no credentials or server authorization | [ssh.md](docs/ssh.md) |
@@ -227,7 +228,7 @@ work.
 
 ```zsh
 chezmoi cd                  # -> ~/.local/share/chezmoi
-${=EDITOR} dot_zshrc.tmpl
+"$EDITOR" dot_zshrc.tmpl
 chezmoi diff                # review
 chezmoi apply               # install
 ```

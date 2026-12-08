@@ -186,7 +186,7 @@ it. See [developing.md](developing.md#add-a-secret).
 
 ## Editor, banner, misc
 
-- `EDITOR`/`VISUAL` use [`ttt --new-window`](ttt.md) so callers can wait for
+- `EDITOR`/`VISUAL` use [`ttt-editor`](ttt.md) so callers can wait for
   the editor to close, and fall back to Vim when `ttt` isn't installed.
 - `fastfetch` prints a banner on new interactive shells, if installed.
 - `AUTO_CD` (type a directory name to cd), `AUTO_PUSHD` +

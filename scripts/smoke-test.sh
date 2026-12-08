@@ -276,11 +276,11 @@ fi
 cmp -s "$WORK/ttt-bad.json" "$TTT_SETTINGS" || die "ttt modifier overwrote malformed settings"
 cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
 
-# Check target-state validation, including when the apply hooks are skipped.
-for path in .config/ttt .config/ttt/themes .config/ttt/settings.json; do
+# A targeted apply must reject symlinks even when the hooks are skipped.
+for path in .config .config/ttt .config/ttt/themes .config/ttt/settings.json; do
   mv "$NEWHOME/$path" "$WORK/ttt-linked"
   ln -s "$WORK/ttt-linked" "$NEWHOME/$path"
-  if chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts > "$WORK/ttt-error" 2>&1; then
+  if chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts "$NEWHOME/$path" > "$WORK/ttt-error" 2>&1; then
     die "apply did not reject symlinked $path"
   fi
   grep -Fq "$path is a symlink" "$WORK/ttt-error" || die "missing migration diagnostic for $path"
@@ -666,10 +666,11 @@ chmod +x "$NEWHOME/.local/bin/env"
   || die "without ttt both variables should fall back to Vim, even with nvim installed"
 printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' > "$editor_bin/ttt"
 chmod +x "$editor_bin/ttt"
-[[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == 'ttt --new-window/ttt --new-window' ]] \
-  || die "with ttt both editor variables must bypass window reuse"
-[[ "$(fresh_zsh '${=EDITOR} "file with spaces"')" == $'--new-window\nfile with spaces' ]] \
-  || die 'the documented ${=EDITOR} invocation should split the command, not the filename'
+[[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == ttt-editor/ttt-editor ]] \
+  || die "with ttt both editor variables must name the launcher"
+# Like macOS crontab, env looks up the editor as one executable, with no shell splitting.
+[[ "$(fresh_zsh 'env "$VISUAL" "file with spaces"')" == $'--new-window\nfile with spaces' ]] \
+  || die 'the launcher must bypass window reuse and pass the filename unchanged'
 rm "$NEWHOME/.local/bin/env"
 ok "EDITOR and VISUAL select blocking ttt or fall back to Vim"
 

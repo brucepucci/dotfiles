@@ -28,10 +28,12 @@ fi
 # eval "$(mise activate zsh)"
 # eval "$(pyenv init -)"
 
-# Fall back to macOS's Vim if the Brewfile hasn't been installed yet.
+# Non-login shells (or the user env above) may not have the launcher on PATH.
+[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || path+=("$HOME/.local/bin")
+
+# Use one executable for callers like macOS crontab that don't split arguments.
 if command -v ttt >/dev/null; then
-  # Editor callers like Git must wait even when ttt's reuseWindow is enabled.
-  export EDITOR='ttt --new-window' VISUAL='ttt --new-window'
+  export EDITOR=ttt-editor VISUAL=ttt-editor
 else
   export EDITOR=vim VISUAL=vim
 fi

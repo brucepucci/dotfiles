@@ -1,0 +1,3 @@
+#!/bin/sh
+# Editor callers must wait even when ttt's reuseWindow is enabled.
+exec ttt --new-window "$@"

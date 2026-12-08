@@ -88,5 +88,5 @@ this repo's own workflow (see [developing.md](developing.md)).
 
 Review with `git diff` or lazygit. Stage the hunks you want with `git add -p`
 or lazygit, then read `git diff --cached` before committing. Interactive zsh
-sets `EDITOR` and `VISUAL` to [`ttt --new-window`](ttt.md) so Git waits
+sets `EDITOR` and `VISUAL` to [`ttt-editor`](ttt.md) so Git waits
 for the editor to close, with Vim as the fallback.

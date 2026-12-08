@@ -39,7 +39,7 @@ cross-agent convention). The two should not drift apart; update both.
 
 ```zsh
 chezmoi cd                 # -> ~/.local/share/chezmoi (this repo)
-${=EDITOR} dot_zshrc.tmpl   # or another source file
+"$EDITOR" dot_zshrc.tmpl   # or another source file
 scripts/smoke-test.sh      # verify every change in a scratch home
 chezmoi diff               # review what apply would change
 chezmoi apply              # install when intended
@@ -84,9 +84,10 @@ and PR).** Applies the repo into a pristine throwaway HOME and exercises
 the result the way real sessions do. It covers:
 
 - from-scratch apply; fresh login-shell behavior (prompt, shared HISTFILE,
-  brew PATH, aliases); deterministic `EDITOR`/`VISUAL` for blocking `ttt`
-  with the Vim fallback; ttt's indexed theme selection without rewriting
-  other preferences or replacing symlinks; exact Neovim cleanup without
+  brew PATH, aliases); single-executable `EDITOR`/`VISUAL` for blocking `ttt`
+  (including filenames with spaces), with the Vim fallback; ttt's indexed
+  theme selection without rewriting other preferences or replacing symlinks
+  (including `~/.config`); exact Neovim cleanup without
   touching user files or runtime
 - the clipboard helpers (`clipcopy`/`clippaste`) — byte-exact round-trip
   through fake pbcopy/pbpaste shims, with the usage-error, directory,
@@ -243,7 +244,7 @@ so `chezmoi re-add` **skips** it — fold changes in by hand:
 
 ```zsh
 chezmoi cd
-${=EDITOR} dot_pi/agent/settings.json.tmpl   # port defaultModel etc.
+"$EDITOR" dot_pi/agent/settings.json.tmpl   # port defaultModel etc.
 chezmoi diff && chezmoi apply
 ```
 
