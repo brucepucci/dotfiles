@@ -3,7 +3,7 @@
 #
 # Patterns match with doublestar against the TARGET path and are anchored at
 # the destination root -- this is NOT gitignore semantics. So `README.md` here
-# means ~/README.md only; it does not affect ~/.config/nvim/docs/keymaps.md.
+# means ~/README.md only; it does not affect nested README files.
 #
 # Source entries beginning with "." (.github/, .gitignore) are ignored by
 # chezmoi automatically and need no entry here.
@@ -54,9 +54,20 @@ docs/
 .local/bin/hc
 .local/bin/herdr-core
 .local/bin/herdr-app
-# Ignore the old directory itself, not its children: a child ignore would
-# also suppress the exact legacy config removal in .chezmoiremove.
+# Ignore retired directories, not their children: child ignores would
+# also suppress the exact config removals in .chezmoiremove.
 .config/herdr
+.config/nvim
+
+# Allow one theme and its settings modifier. Importing settings would
+# replace the modifier with a copy of the user's whole file.
+.config/ttt/**
+!.config/ttt
+!.config/ttt/themes
+!.config/ttt/themes/dotfiles.json
+{{ if and (ne .chezmoi.command "add") (ne .chezmoi.command "re-add") }}
+!.config/ttt/settings.json
+{{ end }}
 
 # Same idea for the pi coding agent (~/.pi/agent/): auth.json (written by
 # /login) holds a copy of the Z.ai API key and is a SECRET, models-store.json

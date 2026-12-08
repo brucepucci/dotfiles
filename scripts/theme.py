@@ -25,10 +25,8 @@ on demand by scripts/themes-sync.sh (never by apply). Every derived value
 is computed from the theme's 16-color palette. `chezmoi apply` therefore
 needs no network and no Ghostty install: the colors are bytes in this repo.
 
-Roles derived from the 16 colors map the terminal palette onto what our
-apps need: surfaces (bg/surface/statusline), text (fg/fg_soft/fg_bright),
-greys, accents (red..purple + a blended orange), diff tints, and lualine's
-mode-segment colors.
+Roles map the terminal palette onto Pi's surfaces, text, greys, accents,
+and success/error tints.
 
 Set DOTFILES_THEMES to point at a themes directory explicitly (custom
 experiments, tests) -- it replaces the whole lookup. Otherwise names
@@ -61,12 +59,10 @@ TERMINAL_KEYS = [
 ]
 
 ROLE_ORDER = [
-    "bg", "bg_deep", "surface", "fg", "fg_soft", "fg_bright",
+    "bg", "surface", "fg", "fg_bright",
     "grey", "grey_dim", "grey_neutral", "grey_soft",
     "red", "orange", "yellow", "green", "aqua", "blue", "purple",
     "tint_green", "tint_red",
-    "statusline", "statusline_accent", "statusline_fg", "on_accent",
-    "mode_red", "mode_green", "mode_yellow", "mode_blue", "mode_purple",
 ]
 
 
@@ -102,11 +98,6 @@ def luminance(rgb):
         return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
     r, g, b = (chan(c) for c in rgb)
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def contrast(a, b):
-    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
-    return (la + 0.05) / (lb + 0.05)
 
 
 # xterm 256-color cube/grayscale ramp. Palette 0-15 are the theme slots;
@@ -191,17 +182,10 @@ def derive_roles(term):
     p = {i: parse_hex(term["palette_%d" % i]) for i in range(16)}
     bg, fg = parse_hex(term["background"]), parse_hex(term["foreground"])
     dark = luminance(fg) > luminance(bg)
-    edge = (0, 0, 0) if dark else (255, 255, 255)  # "deeper" recess direction
-
-    accent_avg = blend(p[1], blend(p[3], p[4], 0.5), 0.5)
-    on_accent = bg if contrast(bg, accent_avg) >= contrast(fg, accent_avg) else fg
-
     return {
         "bg": term["background"],
-        "bg_deep": hex_str(blend(bg, edge, 0.25)),
         "surface": hex_str(blend(bg, fg, 0.12)),
         "fg": term["foreground"],
-        "fg_soft": hex_str(blend(fg, bg, 0.30)),
         "fg_bright": term["palette_15"] if dark else hex_str(blend(fg, (0, 0, 0), 0.35)),
         "grey": hex_str(blend(fg, bg, 0.45)),
         "grey_dim": hex_str(blend(fg, bg, 0.65)),
@@ -216,15 +200,6 @@ def derive_roles(term):
         "purple": term["palette_5"],
         "tint_green": hex_str(blend(bg, p[2], 0.18)),
         "tint_red": hex_str(blend(bg, p[1], 0.18)),
-        "statusline": hex_str(blend(bg, fg, 0.08)),
-        "statusline_accent": hex_str(blend(bg, fg, 0.18)),
-        "statusline_fg": term["foreground"],
-        "on_accent": hex_str(on_accent),
-        "mode_red": term["palette_1"],
-        "mode_green": term["palette_2"],
-        "mode_yellow": term["palette_3"],
-        "mode_blue": term["palette_4"],
-        "mode_purple": term["palette_5"],
     }
 
 
@@ -261,9 +236,8 @@ def pi_vars(term, roles):
 
     # Ride the terminal's slot only when the theme actually defines it. A
     # sparse custom theme leaves unset slots defaulted to the background
-    # hex -- riding the index would show the VIEWING terminal's own color
-    # there, silently diverging from the roles nvim/lualine render from the
-    # same theme. Emit the concrete hex instead.
+    # hex -- riding the index could show an unrelated color from the
+    # viewing terminal. Emit the concrete hex instead.
     def ride(idx, role):
         return idx if idx in defined else roles[role]
 
@@ -379,7 +353,6 @@ def resolve(name):
             # no curated per-app themes: neutral fallbacks, so every app
             # follows the terminal's own palette
             "delta_syntax_theme": "none",
-            "nvim": {"colorscheme": "", "contrast": "", "foreground": ""},
         },
     }
 

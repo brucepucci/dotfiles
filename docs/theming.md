@@ -1,7 +1,7 @@
 # The color system — one look everywhere
 
 The shared appearance of Ghostty, Herdr desktop, the shell prompt,
-editor, statusline, diffs, and the pi coding agent's TUI is derived from
+ttt, diffs, and the Pi coding agent's TUI is derived from
 **two theme names**. There are no per-app theme files to keep in
 sync, no hex codes hardcoded anywhere in managed files, and no palette
 fetches at apply time: the themes are bytes in this repo. What the mirror
@@ -31,13 +31,13 @@ tmux_wrap = "on"              # "on" | "off" — pi in detachable tmux sessions?
   (browse its README gallery — screenshots for every scheme) and refreshed
   by `scripts/themes-sync.sh`.
 - **`theme`** picks the mode: `system` follows the OS light/dark appearance
-  live (Ghostty and Herdr auto-switch their pairs, nvim re-syncs on focus, delta
-  detects per invocation); `light`/`dark` pin one look everywhere.
+  live (Ghostty and Herdr auto-switch their pairs, delta detects per
+  invocation); `light`/`dark` pin the managed surfaces.
 - **`tmux_wrap`** is a behavior knob, not a color one — documented in
   [tmux.md](tmux.md) and [pi.md](pi.md).
 
 To change anything: edit `settings.toml`, then `chezmoi diff && chezmoi
-apply`. Every surface follows; Herdr layout-local theme/color overrides
+apply`. Managed surfaces follow; Herdr layout-local theme/color overrides
 can take precedence — use the default main layout (see [herdr.md](herdr.md#appearance)).
 
 ## How it resolves (the committed mirror)
@@ -50,11 +50,8 @@ committed mirror in [`themes/`](../themes)** — a verbatim copy of the
 everything from the theme's 16-color palette:
 
 - the raw terminal palette, slots 0–15, kept verbatim;
-- **semantic roles** — surfaces (`bg`, `bg_deep`, `surface`), text (`fg`,
-  `fg_soft`, `fg_bright`), four greys, accents (red, orange, yellow, green,
-  aqua, blue, purple), diff tints, and lualine's mode-segment colors —
-  mapped from those same slots;
-- the pi TUI's variables and nvim's generated palette module.
+- **semantic roles** — surfaces, text, greys, accents, and success/error
+  tints used to render Pi's TUI.
 
 Because the mirror ships inside the repo, resolution needs no network
 and no Ghostty or Herdr install — the colors are local bytes, versioned and
@@ -79,19 +76,18 @@ touching the repo's settings.
 |---|---|
 | **Ghostty** | Two GENERATED user themes, `~/.config/ghostty/themes/dotfiles-{light,dark}` — the config's theme line runs the pair (`light:`/`dark:`, auto-switched by the OS) |
 | **zsh prompt** | Indexed colors 0–15 — the *viewing* terminal resolves them through its own palette |
-| **nvim + lualine** | A colorscheme **generated** from the theme's roles at apply time (`core/theming.lua` is nvim's only rendered file; everything else is static Lua reading it) |
+| **ttt** | One theme uses terminal defaults and ANSI slots; chezmoi patches only the `theme` preference to select it |
 | **delta** | `syntax-theme = none` — bat syntax colors off, so diffs render in the theme's own ANSI palette; the `delta-theme` wrapper picks light/dark per invocation |
 | **pi's TUI** | Theme files whose vars ride terminal-indexed colors, so pi follows the *viewing* terminal — even over SSH |
 | **Herdr desktop** | Generated `~/.config/herdr-app/themes/dotfiles-{light,dark}.json` map the same background, foreground, cursor, selection background, and ANSI 0–15 as Ghostty; Herdr derives its native UI from these palettes. Settings select the pair and OS-following/pinned mode; layout overrides can take precedence. |
 
 ## The SSH rule: indexed colors, not hexes
 
-Surfaces that travel over SSH — the prompt and pi's TUI — avoid
-hexes entirely. A hex describes a color on the *rendering* machine; an
-indexed
-slot (0–15) is resolved by the *viewing* terminal through whatever palette
-it is running. SSH from a light-mode laptop into this Mac and the prompt
-and pi render light, automatically, because the terminal in your hands
+The prompt, ttt's editor, and Pi's TUI ride terminal-indexed colors. A
+hex describes a color on the *rendering* machine; an indexed slot (0–15)
+is resolved by the *viewing* terminal through whatever palette it is
+running. SSH from a light-mode laptop into this Mac and those surfaces
+render light, automatically, because the terminal in your hands
 decides — the Mac never ships a palette across the wire. Herdr's native
 desktop UI is not an SSH surface: its palettes come from the resolver.
 Pi inside Herdr rides the viewing Herdr terminal's indexed slots.
@@ -105,37 +101,33 @@ The deliberate exceptions in pi's themes:
   collapses the success/error cue into two greys.
 - **Sparse custom themes**: if a theme's author never set a palette slot
   that would otherwise be ridden, that role's hex is emitted instead of
-  the index (the viewing terminal's own color there would silently diverge
-  from nvim/lualine's rendering of the same theme).
+  the index (which could show an unrelated color in the viewing terminal).
 
 ## The mode: system vs pinned
 
 - `theme = "system"` (default): everything follows the OS live. Ghostty
   switches itself; Herdr selects its generated pair with `appearance` omitted
-  from app settings; nvim re-syncs on `FocusGained` (needs tmux's
-  `focus-events` when inside tmux); delta probes `defaults read -g
+  from app settings; delta probes `defaults read -g
   AppleInterfaceStyle` per invocation; the pi wrapper asks the terminal
   before creating the session (pi's own detection can't see through the
   tmux layer — see [pi.md](pi.md)).
 - `theme = "light"` / `"dark"`: the pin renders a single theme into
-  Ghostty's config, a single theme into pi's `settings.json`, nvim's
-  module carries the pinned mode, Herdr settings set `appearance` to the
+  Ghostty's config, a single theme into pi's `settings.json`, and Herdr's
+  settings set `appearance` to the
   pinned side (keeping the generated pair), and the pi wrapper skips its probe
   entirely (injecting `--use-theme` would override the pin).
 
 ## The rules (what keeps this from rotting)
 
 1. **Never hardcode a hex or theme name in a managed file** — render it
-   from the resolver or read it via the generated module.
+   from the resolver.
 2. **One committed mirror**: theme data lives in `themes/` and nowhere
    else; the smoke test fails if a settings.toml name stops resolving
    against it.
 3. **No orphan hexes**: the smoke test checks that rendered outputs carry
    only hexes the active themes actually define.
-4. **Roles render verbatim**: nvim's generated module must carry the
-   resolver's role values byte-for-byte.
-5. **SSH-facing surfaces ride the indexed slots** — also smoke-tested.
-6. **Herdr matches Ghostty's terminal palette exactly** — background,
+4. **SSH-facing surfaces ride the indexed slots** — also smoke-tested.
+5. **Herdr matches Ghostty's terminal palette exactly** — background,
    foreground, cursor, selection background, and every ANSI slot, including
    custom/sparse themes and regeneration after a theme swap.
 
@@ -146,10 +138,9 @@ the guarantee.
 
 ## Which files are generated
 
-Everything rendered is a build artifact; edit `settings.toml`, never these:
+Everything rendered is a build artifact; edit `settings.toml`, never these.
+The indexed ttt theme needs no generation; see [ttt.md](ttt.md#appearance).
 
-- `private_dot_config/nvim/lua/bruce/core/theming.lua.tmpl` → nvim's
-  `core/theming.lua` (nvim's *only* rendered file)
 - `dot_pi/agent/themes/dotfiles-{light,dark}.json.tmpl` → pi's theme pair
   (stable file names regardless of which themes are active — a theme swap
   never renames anything)

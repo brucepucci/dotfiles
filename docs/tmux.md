@@ -1,7 +1,7 @@
 # tmux + SSH — the session that follows you
 
 tmux exists here for exactly one job: **detachable sessions**. A coding
-session — the pi conversation, the nvim splits, the dev server — normally
+session — the pi conversation, the editor, the dev server — normally
 lives in processes owned by a terminal window. Close the window, or leave
 the desk, and the state is gone. tmux moves those processes into a server
 that runs independently of any terminal, so any terminal — including a
@@ -13,11 +13,6 @@ phone over SSH — can plug back into exactly what was running.
 splits, and tabs; tmux only makes sessions detachable. No prefix remap, no
 plugin ecosystem, no status-line theming. Shells inside tmux are just more
 zsh reading the same `~/.zshrc` — same history, same prompt.
-
-The full end-to-end walkthrough (phone-client setup, the handoff choreo,
-troubleshooting) is also installed inside the editor at
-`~/.config/nvim/docs/tmux.md`, reachable from nvim with `<leader>?` —
-useful when you're already SSH'd in. This page is the repo reference.
 
 ## pi wraps itself (outside herdr)
 
@@ -50,21 +45,18 @@ tmux a -t chezmoi    # rejoin from ANY terminal: desk, laptop, phone over SSH
 - **Rejoining is always explicit** — `pi` never attaches to anything, so
   it can never drop you into a stale session by surprise.
 
-For anything that isn't pi — nvim, a dev server, plain shells — wrap by
+For anything that isn't pi — ttt, a dev server, plain shells — wrap by
 hand, same survival properties: `tmux new -s work`, work, `Ctrl-b d`,
 later `tmux attach -t work`.
 
 ## The managed config, setting by setting
 
-Six settings, each load-bearing:
-
 | Setting | Why it's there |
 |---|---|
 | `extended-keys on` + `extended-keys-format csi-u` | pi's documented tmux requirements. Without them tmux strips modifier info and `Shift+Enter` collapses to plain `Enter` — pi's newline binding dies under tmux. Needs tmux ≥ 3.5. |
-| `set-clipboard on` | OSC 52 clipboard: copy-mode yanks (and OSC 52-speaking apps) land on the clipboard of the **connecting** device — over SSH, the phone in your hand. (nvim on macOS keeps using pbcopy, so its yanks land on the Mac; copy-mode is the phone path.) |
+| `set-clipboard on` | OSC 52 clipboard: copy-mode yanks (and OSC 52-speaking apps) land on the clipboard of the **connecting** device — over SSH, the phone in your hand. |
 | `mouse on` + `history-limit 10000` | The wheel scrolls pane history — copy-mode in, auto-exit at the bottom — from any client, phone included. Without it the wheel over tmux's alternate screen arrives as Up/Down arrows and pi's input box reads them as message history. 10k lines because pi conversations outgrow the 2000 default. |
-| `focus-events on` | Focus reporting through the tmux layer; nvim's `FocusGained` drives the light/dark appearance sync and the reload-on-external-write. Both silently dead under tmux without it. |
-| `terminal-overrides ',*:RGB'` | Truecolor passthrough — the nvim colorscheme is generated as exact hexes; without RGB advertised on the inner terminal, tmux silently downgrades them to 256-color approximations. |
+| `terminal-overrides ',*:RGB'` | Truecolor passthrough keeps 24-bit color from being reduced to 256-color approximations. |
 | `window-status-format` / `-current-format` | The stock bar runs the session name into the window list (`[chezmoi-2] 0:node*` scans as `chezmoi-20`); a leading `\|` on every window entry keeps the fields apart. Text only. |
 
 ## Keys and commands (the whole survival kit)
@@ -121,7 +113,9 @@ SSH-facing in this repo follows from that:
    cellular) or **Termius** (iOS/Android); **Termux** works on Android too.
 6. Add a host `user@machinename.local` (the Bonjour name) or the Tailscale
    hostname; connect once at the desk to test.
-7. `tmux a -t <name>` — you're back inside the conversation.
+7. Detach at the desk with `Ctrl-b` `d`, then `tmux a -t <name>` on the phone
+   to pick up the session. Detach on the phone and reattach at the desk when
+   you return.
 
 **Two things to know:**
 

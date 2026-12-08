@@ -4,8 +4,8 @@
 this whole setup orbits: an agent you converse with in the terminal, which
 reads files, runs commands, and edits code. By default it runs GPT-6 Sol
 with high reasoning through ChatGPT/Codex; the scoped model list contains
-the GPT-6 Astra, Luna, and Sol models. The working arrangement is pi in one
-Ghostty split, nvim in the other — pi writes, nvim reviews (see [nvim.md](nvim.md)).
+the GPT-6 Astra, Luna, and Sol models. Run Pi in one split, with
+[ttt](ttt.md) or [Git/lazygit](git.md) in another for editing or review.
 
 The pieces, kept deliberately separate:
 

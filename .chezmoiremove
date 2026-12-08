@@ -16,3 +16,31 @@
 # The replacements live in ~/.agents/skills/, not these legacy paths.
 .pi/agent/skills/grilling
 .pi/agent/skills/grill-me
+
+# Retire only the files shipped by the Neovim setup. Leave user-added
+# config and all plugin data, cache, state, and packages alone.
+.config/nvim/docs/getting-started.md
+.config/nvim/docs/keymaps.md
+.config/nvim/docs/tmux.md
+.config/nvim/docs/tools.md
+.config/nvim/init.lua
+.config/nvim/lazy-lock.json
+.config/nvim/lua/bruce/colors/scheme.lua
+.config/nvim/lua/bruce/core/appearance.lua
+.config/nvim/lua/bruce/core/autocmds.lua
+.config/nvim/lua/bruce/core/keymaps.lua
+.config/nvim/lua/bruce/core/maximize.lua
+.config/nvim/lua/bruce/core/options.lua
+.config/nvim/lua/bruce/core/theming.lua
+.config/nvim/lua/bruce/core/wins.lua
+.config/nvim/lua/bruce/lazy.lua
+.config/nvim/lua/bruce/plugins/completion.lua
+.config/nvim/lua/bruce/plugins/editing.lua
+.config/nvim/lua/bruce/plugins/git.lua
+.config/nvim/lua/bruce/plugins/lsp.lua
+.config/nvim/lua/bruce/plugins/lua-dev.lua
+.config/nvim/lua/bruce/plugins/markdown.lua
+.config/nvim/lua/bruce/plugins/python.lua
+.config/nvim/lua/bruce/plugins/snacks.lua
+.config/nvim/lua/bruce/plugins/treesitter.lua
+.config/nvim/lua/bruce/plugins/ui.lua

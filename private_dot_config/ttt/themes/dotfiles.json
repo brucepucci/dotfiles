@@ -1,0 +1,69 @@
+{
+  "default": { "fg": "", "bg": "" },
+  "muted": { "fg": "gray" },
+  "success": { "fg": "green" },
+  "danger": { "fg": "maroon" },
+  "warning": { "fg": "olive" },
+  "conflict": { "fg": "purple" },
+  "border": { "fg": "gray" },
+  "borderActive": { "fg": "teal" },
+  "tabs": {
+    "active": { "fg": "teal", "bold": true },
+    "inactive": { "fg": "silver" },
+    "selected": { "fg": "purple", "bold": true }
+  },
+  "sidebar": {
+    "header": { "fg": "", "bold": true },
+    "selected": { "fg": "navy", "bg": "", "bold": true }
+  },
+  "dialog": {
+    "selected": { "fg": "navy", "bg": "", "bold": true }
+  },
+  "menu": {
+    "active": { "fg": "purple", "bg": "", "bold": true }
+  },
+  "editor": {
+    "lineNumber": { "fg": "gray" },
+    "activeLine": { "bg": "" },
+    "selection": { "bg": "" },
+    "searchMatch": { "fg": "olive", "bg": "", "bold": true },
+    "searchActive": { "fg": "maroon", "bg": "", "bold": true },
+    "bracketMatch": { "fg": "teal", "bg": "", "bold": true },
+    "bracketColors": ["number", "keyword", "function"]
+  },
+  "diff": {
+    "added": { "bg": "default" },
+    "deleted": { "bg": "default" },
+    "modified": { "bg": "default" },
+    "gutterAdded": { "fg": "green" },
+    "gutterDeleted": { "fg": "maroon" },
+    "gutterModified": { "fg": "olive" },
+    "gutterBookmark": { "fg": "navy" },
+    "collapsedHover": { "fg": "teal", "bold": true }
+  },
+  "scrollbar": { "fg": "teal", "bg": "gray" },
+  "syntax": {
+    "comment": { "fg": "silver", "italic": true },
+    "string": { "fg": "green" },
+    "keyword": { "fg": "purple" },
+    "number": { "fg": "olive" },
+    "operator": { "fg": "" },
+    "function": { "fg": "navy" },
+    "type": { "fg": "teal" },
+    "builtin": { "fg": "teal" },
+    "variable": { "fg": "" },
+    "punctuation": { "fg": "" },
+    "tag": { "fg": "purple" },
+    "attribute": { "fg": "maroon" },
+    "inserted": { "fg": "green" },
+    "deleted": { "fg": "maroon" }
+  },
+  "fileIcons": {
+    "red": { "fg": "maroon" },
+    "yellow": { "fg": "olive" },
+    "green": { "fg": "green" },
+    "cyan": { "fg": "teal" },
+    "blue": { "fg": "navy" },
+    "magenta": { "fg": "purple" }
+  }
+}

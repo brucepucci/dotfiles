@@ -144,9 +144,8 @@ Where they deliberately differ from omz's darwin branch (`cat
 An explicit file argument still wins when both a pipe and a file arrive
 (`cmd | clipcopy file` copies the file) — shared with omz.
 
-They read and write the **Mac's** pasteboard — the same clipboard nvim's
-yanks land on. As `~/.zshrc` functions their reach is interactive
-shells: every terminal and every interactive SSH session into the Mac
+They read and write the **Mac's** pasteboard. As `~/.zshrc` functions their
+reach is interactive shells: every terminal and every interactive SSH session into the Mac
 (the repo's remote story). A scripted `ssh host clipcopy < file` runs a
 non-interactive shell that sources no `.zshrc` (and this repo ships no
 `~/.zshenv` to put anything on that shell's PATH) — use `pbcopy` there.
@@ -187,9 +186,8 @@ it. See [developing.md](developing.md#add-a-secret).
 
 ## Editor, banner, misc
 
-- `EDITOR`/`VISUAL` default to nvim, guarded so a machine without Neovim
-  still gets a working `vim` (an unresolvable EDITOR breaks `git commit`
-  and friends).
+- `EDITOR`/`VISUAL` use [ttt](ttt.md) when it's on PATH and fall back to Vim
+  so `git commit` and other editor callers still work before setup.
 - `fastfetch` prints a banner on new interactive shells, if installed.
 - `AUTO_CD` (type a directory name to cd), `AUTO_PUSHD` +
   `PUSHD_IGNORE_DUPS` (cd history with `cd -<TAB>`), `NO_BEEP`,

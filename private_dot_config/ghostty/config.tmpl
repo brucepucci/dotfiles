@@ -20,10 +20,9 @@
 # root picks the theme names (see docs/theming.md); theme = "system"
 # renders the light:/dark: pair Ghostty auto-switches with the OS,
 # "light"/"dark" pin one side for the whole stack. The rest of the stack
-# follows the same signal: the zsh prompt uses indexed colors 0-15, Neovim
-# sets 'background' via lua/bruce/core/appearance.lua, and delta-theme
-# (~/.local/bin, wired into git and lazygit) picks the matching syntax
-# theme.
+# follows the same signal: the zsh prompt uses indexed colors 0-15, and
+# delta-theme (~/.local/bin, wired into git and lazygit) selects the
+# matching light/dark mode.
 theme = {{ if eq $mode "system" -}}
 light:dotfiles-light,dark:dotfiles-dark
 {{- else if eq $mode "light" -}}

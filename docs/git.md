@@ -1,8 +1,7 @@
 # Git tooling — git, delta, lazygit, gh
 
-Four pieces, one job each. Neovim's git layer (gitsigns, diffview — the
-review workflow) is documented in [nvim.md](nvim.md); this page is the
-shell side.
+Use Git/delta or standalone lazygit for review and staging, independently
+of the editor.
 
 **Managed files:**
 
@@ -39,7 +38,7 @@ per invocation —
 - `theme = "system"` probes `defaults read -g AppleInterfaceStyle` (prints
   `Dark` and exits 0 in dark mode; the key doesn't exist in light mode),
   so a diff matches the OS appearance at the moment you run it — same
-  signal Ghostty and nvim follow (see [theming.md](theming.md)).
+  signal Ghostty and Herdr follow (see [theming.md](theming.md)).
 
 And `syntax-theme = none`: bat syntax coloring is disabled, so diffs
 render in the **terminal's own 16-color palette** — the active
@@ -52,10 +51,8 @@ typed by hand (no wrapper) — that one stays dark, delta's default look.
 
 ## lazygit
 
-`<leader>gg` from nvim opens it in a float (snacks); `lazygit` in the
-shell runs it fullscreen. It handles everything the hunk workflow doesn't:
-committing the staged ledger, branching, rebasing, conflict resolution,
-history browsing. The managed config does two things:
+Run `lazygit` in the shell to review, stage, commit, and browse history.
+The managed config does two things:
 
 - **diffs render through delta** (`delta-theme --paging=never`), so what
   you see in lazygit matches what `git diff` shows in the shell — one diff
@@ -89,8 +86,6 @@ this repo's own workflow (see [developing.md](developing.md)).
 
 ## The workflow these pieces serve
 
-The review loop lives in nvim (survey with diffview, accept/reject hunks
-with gitsigns — staging is the ledger), and it ends in lazygit: everything
-you approved is sitting staged, ready to commit. The shell pieces make the
-same information readable outside the editor — a quick `git diff` in the
-terminal matches what the editor showed, same colors, same style.
+Review with `git diff` or lazygit. Stage the hunks you want with `git add -p`
+or lazygit, then read `git diff --cached` before committing. Interactive zsh
+sets `EDITOR` and `VISUAL` to [ttt](ttt.md) if installed, otherwise to Vim.

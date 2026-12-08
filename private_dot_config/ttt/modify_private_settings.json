@@ -1,0 +1,11 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $raw := .chezmoi.stdin -}}
+{{- $settings := mustFromJson (default "{}" (trim $raw)) -}}
+{{- if not (kindIs "map" $settings) -}}
+  {{- fail "ttt settings.json must contain a JSON object" -}}
+{{- end -}}
+{{- if eq (toString (get $settings "theme")) "dotfiles" -}}
+  {{- $raw -}}
+{{- else -}}
+  {{- printf "%s\n" (toPrettyJson (set $settings "theme" "dotfiles")) -}}
+{{- end -}}

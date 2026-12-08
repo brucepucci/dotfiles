@@ -6,8 +6,7 @@
 #
 #   1. chezmoi apply renders the full tree, from nothing
 #   2. a fresh login shell (any new terminal window) gets the prompt,
-#      shared HISTFILE, brew PATH, aliases, completion — and the right
-#      EDITOR fallback when nvim is absent
+#      shared HISTFILE, brew PATH, aliases and completion
 #   3. a pre-unification Ghostty window (ZDOTDIR pointing at the legacy
 #      directory) is repaired by the redirect guard
 #   4. an SSH session gets the user@host prompt segment
@@ -20,16 +19,15 @@
 #      prompt -- and none before the first prompt, on empty prompts, or
 #      after `clear`
 #   9. the light/dark mode wiring: ghostty's theme line (pair when
-#      theme = "system", single when pinned), nvim's mode module, and the
-#      delta-theme wrapper (exercised with fake `defaults`/`delta` shims,
+#      theme = "system", single when pinned), and the delta-theme
+#      wrapper (exercised with fake `defaults`/`delta` shims,
 #      so no GUI toggling is required)
 #  10. the color system: the chosen theme names resolve from the
 #      vendored mirror in themes/ (via the same script the templates
-#      call), no rendered
-#      output carries a hex the themes don't define, nvim's generated
-#      data module carries the chosen roles verbatim, and pi's themes
-#      ride the viewing terminal's indexed slots (bg/fg/accents/grey on
-#      0-15 and defaults, shades on the fixed xterm cube) so SSH'd pi
+#      call), no rendered output carries a hex the themes don't define,
+#      and pi's themes ride the viewing terminal's indexed slots
+#      (bg/fg/accents/grey on 0-15 and defaults, shades on the fixed
+#      xterm cube) so SSH'd pi
 #      follows the terminal you are looking at -- only the two tool
 #      tints remain live hexes
 #  11. the tmux config renders with pi's requirements intact: extended
@@ -60,8 +58,7 @@
 #      ~/.zshrc -- the absent-formula branch is what CI exercises live
 #  15. sparse custom themes: a palette slot the theme never set defaults
 #      to the background -- pi must emit the role's hex, not ride the slot
-#      index (the viewing terminal's own color there would silently
-#      diverge from nvim/lualine's rendering of the same theme)
+#      index (which could show an unrelated color in the viewing terminal)
 #  16. a pinned theme mode (theme = "dark"): PI_THEME_PINNED renders into
 #      ~/.zshrc, pi's settings.json carries the single theme, and the
 #      wrapper wraps WITHOUT --use-theme (the flag beats settings.json
@@ -91,35 +88,15 @@
 #      arguments, plus -h/--help printing usage -- exercised with fake
 #      pbcopy/pbpaste shims so a run on the developer's own Mac never
 #      touches the real clipboard
-#  21. the nvim exit rule: `:q` from the last session-holding window
-#      closes disposable UI (the explorer, pickers, prompts) so the
-#      pending quit itself exits Neovim. Holding = normal file,
-#      terminal (live REPL / agent job), or acwrite; counted windows
-#      are this tabpage's real (non-float) ones. Neovim's own exit
-#      rules stay in charge -- `:q!` keeps its bang, unsaved buffers
-#      refuse with a clean one-line E37, and a terminal split, another
-#      tab, or a quit issued from aux UI keeps stock behavior. Tested
-#      headlessly against the APPLIED autocmds.lua with fake nofile
-#      splits standing in for the explorer, so nothing couples to
-#      Snacks' layout; the harness provably fails on a failed assert
-#      (the marker is the assertion chunk's last statement) and on
-#      unexpected stderr
-#  22. the prose-wrap rule: autocmds.lua soft-wraps markdown/text
-#      buffers and unwraps only windows it wrapped itself -- FileType
-#      and BufWinEnter both re-sync, a window switching from prose to
-#      code cannot keep the setting, a filetype set on a hidden buffer
-#      touches nothing visible, and runtime ftplugins that manage their
-#      own 'wrap' (checkhealth, man) plus a manual :set wrap survive.
-#      Asserted headlessly against the APPLIED autocmds.lua with
-#      filetype detection and ftplugins ON (the .md/.txt mapping is
-#      proven, not assumed), one process per case so one window-local
-#      value cannot hide a leak
+#  21. ttt: choose ttt or vim with deterministic PATH fixtures; install
+#      and select an ANSI theme while preserving other preferences;
+#      retire only shipped Neovim files, not user config or runtime
 #
-#  23. the former global runbook, retired code review skill and update extension:
+#  22. the former global runbook, retired code review skill and update extension:
 #      absent on fresh installs; apply removes old installed copies without
 #      touching unrelated user skills or extensions
 #
-#  24. local skill selection: apply reconciles checkout-owned auto-discovery
+#  23. local skill selection: apply reconciles checkout-owned auto-discovery
 #      symlinks; selection changes, live edits, empty lists, migration, ownership
 #      and invalid/missing inputs are tested without copies or package installers
 #
@@ -127,13 +104,7 @@
 # of Ghostty/Terminal/iTerm2. For those, see docs/developing.md's test
 # pyramid (a disposable macOS VM via tart).
 #
-# Usage:  scripts/smoke-test.sh [--nvim]
-#   --nvim   also bootstrap Neovim plugins from scratch in the temp HOME
-#            (~2 min, needs network). Without it the run takes seconds.
-#
-# Runs on macOS (the repo's one target). Assertions adapt to what the
-# host has: e.g. EDITOR must fall back to vim when nvim is not resolvable
-# — that guard branch is a test too.
+# Usage: scripts/smoke-test.sh (macOS only). No editor or network required.
 
 set -euo pipefail
 
@@ -155,9 +126,6 @@ fresh_zsh() {
       PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
       /bin/zsh -l -i -c "$1" 2>/dev/null
 }
-
-WITH_NVIM=0
-[[ "${1:-}" == "--nvim" ]] && WITH_NVIM=1
 
 # A new machine must supply its own local skills checkout. Use a tiny fixture,
 # never the developer's checkout. Reject public Git and package install calls.
@@ -193,8 +161,8 @@ for f in .zshrc .zprofile .config/zsh/ps1.zsh \
          .config/herdr-app/settings.json \
          .config/herdr-app/themes/dotfiles-light.json \
          .config/herdr-app/themes/dotfiles-dark.json \
-         .config/nvim/init.lua .zsh/secrets.example.zsh \
-         .tmux.conf; do
+         .config/ttt/settings.json .config/ttt/themes/dotfiles.json \
+         .zsh/secrets.example.zsh .tmux.conf; do
   [[ -f "$NEWHOME/$f" ]] || die "missing $f"
 done
 # The gitconfig renders gh's credential helper when gh is on the applying
@@ -212,9 +180,8 @@ else
   grep -q 'auth git-credential' "$NEWHOME/.gitconfig" \
     && die "~/.gitconfig: gh absent but a credential helper rendered anyway"
 fi
-# tmux.conf carries pi's documented requirements (docs/tmux.md bundled with
-# the agent) plus the passthrough settings the color system needs under
-# tmux. Checked by shape so CI needs no tmux binary.
+# tmux.conf carries pi's documented requirements plus truecolor.
+# Checked by shape so CI needs no tmux binary.
 grep -q '^set -g extended-keys on$' "$NEWHOME/.tmux.conf" \
   || die "~/.tmux.conf: extended-keys off -- pi Shift+Enter breaks under tmux"
 grep -q '^set -g extended-keys-format csi-u$' "$NEWHOME/.tmux.conf" \
@@ -222,9 +189,7 @@ grep -q '^set -g extended-keys-format csi-u$' "$NEWHOME/.tmux.conf" \
 grep -q '^set -g set-clipboard on$' "$NEWHOME/.tmux.conf" \
   || die "~/.tmux.conf: OSC 52 clipboard off -- yanks never reach remote clients"
 grep -qF "set -ga terminal-overrides ',*:RGB'" "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: no truecolor passthrough -- nvim colors downgrade under tmux"
-grep -q '^set -g focus-events on$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: focus-events off -- nvim appearance sync and checktime never fire under tmux"
+  || die "~/.tmux.conf: no truecolor passthrough"
 grep -q '^set -g mouse on$' "$NEWHOME/.tmux.conf" \
   || die "~/.tmux.conf: mouse off -- the wheel arrives as arrow keys; no scrollback under tmux"
 grep -q '^set -g history-limit 10000$' "$NEWHOME/.tmux.conf" \
@@ -237,6 +202,97 @@ grep -qF "set -g window-status-current-format ' | #I:#W#{?window_flags,#{window_
   || die "~/.tmux.conf: current-window entry lacks the separator -- session name blends into the window index"
 [[ ! -e "$NEWHOME/.zsh/secrets.zsh" ]] || die "~/.zsh/secrets.zsh was applied"
 ok "full tree rendered, diff empty, no secrets applied"
+
+step "editor migration: ttt theme selection and exact retirement on upgrade"
+grep -qx 'tap "eugenioenko/ttt"' "$SOURCE/Brewfile" \
+  || die "Brewfile is missing the official ttt tap"
+grep -q '^brew "eugenioenko/ttt/ttt"' "$SOURCE/Brewfile" \
+  || die "Brewfile needs the fully qualified ttt formula"
+if grep -Eq '^brew "(neovim|tree-sitter-cli|lua-language-server|ruff|pyright|ipython|fd)"' "$SOURCE/Brewfile"; then
+  die "Brewfile still declares a dependency from the retired editor stack"
+fi
+[[ ! -e "$NEWHOME/.config/nvim" ]] || die "fresh apply installed Neovim config"
+TTT_SETTINGS="$NEWHOME/.config/ttt/settings.json"
+python3 - "$TTT_SETTINGS" <<'PY'
+import json, sys
+from pathlib import Path
+settings = Path(sys.argv[1])
+assert json.loads(settings.read_text()) == {'theme': 'dotfiles'}, 'fresh ttt settings must only select the theme'
+theme = json.loads((settings.parent / 'themes/dotfiles.json').read_text())
+assert theme['default'] == {'fg': '', 'bg': ''}, 'ttt must use the viewing terminal defaults'
+ansi = {'', 'default', 'black', 'maroon', 'green', 'olive', 'navy', 'purple', 'teal',
+        'silver', 'gray', 'red', 'lime', 'yellow', 'blue', 'fuchsia', 'aqua', 'white'}
+def check_colors(styles):
+    for key, value in styles.items():
+        if key in {'fg', 'bg'}:
+            assert value in ansi, f'ttt color {value!r} is not a terminal palette slot'
+        elif isinstance(value, dict):
+            check_colors(value)
+check_colors(theme)
+PY
+legacy_editor_files=(.config/nvim/init.lua .config/nvim/lazy-lock.json
+  .config/nvim/docs/keymaps.md .config/nvim/lua/bruce/core/theming.lua)
+kept_editor_files=(.config/ttt/keybindings.json .config/ttt/themes/personal.json
+  .config/ttt/state.json .config/nvim/lua/bruce/core/user.lua
+  .local/share/nvim/lazy/user-plugin .local/state/nvim/user-state .cache/nvim/user-cache)
+for path in "${legacy_editor_files[@]}" "${kept_editor_files[@]}"; do
+  mkdir -p "$(dirname "$NEWHOME/$path")"
+  printf '%s\n' "$path" > "$NEWHOME/$path"
+done
+printf '%s\n' '{"theme":"default-light","editor":{"tabSize":2},"extra":[true,null]}' > "$WORK/ttt-before.json"
+cp "$WORK/ttt-before.json" "$TTT_SETTINGS"
+chezmoi --source "$SOURCE" --destination "$NEWHOME" --dry-run apply
+cmp -s "$WORK/ttt-before.json" "$TTT_SETTINGS" || die "dry-run changed ttt settings"
+for path in "${legacy_editor_files[@]}"; do
+  [[ -f "$NEWHOME/$path" ]] || die "dry-run removed $path"
+done
+for pass in first repeat; do
+  chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
+  for path in "${legacy_editor_files[@]}"; do
+    [[ ! -e "$NEWHOME/$path" ]] || die "$pass apply left retired $path"
+  done
+  for path in "${kept_editor_files[@]}"; do
+    [[ -f "$NEWHOME/$path" && "$(cat "$NEWHOME/$path")" == "$path" ]] \
+      || die "$pass apply changed unmanaged $path"
+  done
+done
+python3 - "$WORK/ttt-before.json" "$TTT_SETTINGS" <<'PY'
+import json, sys
+from pathlib import Path
+before, after = [json.loads(Path(path).read_text()) for path in sys.argv[1:]]
+assert after == {**before, 'theme': 'dotfiles'}, 'ttt apply changed more than theme selection'
+PY
+# Already-selected preferences are preserved even byte-for-byte, and a
+# malformed file must never be replaced by a blank/default configuration.
+printf '%s\n' '{ "theme" : "dotfiles", "editor": { "tabSize": 2 } }' > "$WORK/ttt-good.json"
+cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
+chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts "$TTT_SETTINGS"
+cmp -s "$WORK/ttt-good.json" "$TTT_SETTINGS" || die "ttt settings were needlessly rewritten"
+printf '%s\n' '{ malformed' > "$WORK/ttt-bad.json"
+cp "$WORK/ttt-bad.json" "$TTT_SETTINGS"
+if chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts "$TTT_SETTINGS" > "$WORK/ttt-error" 2>&1; then
+  die "ttt modifier did not reject malformed settings"
+fi
+cmp -s "$WORK/ttt-bad.json" "$TTT_SETTINGS" || die "ttt modifier overwrote malformed settings"
+cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
+# add/re-add must not replace the modifier with user settings or ingest
+# personal themes and editor state. Import only into a disposable source.
+TTT_IMPORT="$WORK/ttt-import"
+mkdir -p "$TTT_IMPORT/private_dot_config"
+cp "$SOURCE/.chezmoiignore" "$TTT_IMPORT/"
+cp -R "$SOURCE/private_dot_config/ttt" "$TTT_IMPORT/private_dot_config/"
+ttt_import() {
+  chezmoi --source "$TTT_IMPORT" --destination "$NEWHOME" \
+    --persistent-state "$WORK/ttt-import.db" "$@"
+}
+cp "$WORK/ttt-before.json" "$TTT_SETTINGS"
+ttt_import add "$NEWHOME/.config/ttt"
+ttt_import add "$TTT_SETTINGS" "$NEWHOME/.config/ttt/themes/personal.json"
+ttt_import re-add "$NEWHOME/.config/ttt"
+diff -r "$SOURCE/private_dot_config/ttt" "$TTT_IMPORT/private_dot_config/ttt" \
+  || die "ttt import changed managed source or captured user files"
+cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
+ok "ttt inherits terminal colors; only theme selection and retired paths change"
 
 step "local skills: auto-discovery links and repeat apply"
 python3 "$SOURCE/scripts/test-pi-skills.py"
@@ -292,357 +348,6 @@ grep -qF 'shell-integration-features = ssh-env,ssh-terminfo' \
   || die "ghostty config lost the ssh terminfo features line"
 ok "ssh terminfo features line present"
 
-step "nvim exit: :q from the last session-holding window"
-# core/autocmds.lua installs a QuitPre handler: quitting the last
-# session-holding window with disposable UI (the explorer, pickers,
-# prompts) still open closes those windows so the pending :quit itself
-# exits Neovim -- one :q leaves the app. Classification, by what the
-# user loses if the window vanishes:
-#
-#   holding     normal file (""), terminal (live REPL / agent job),
-#               acwrite -- the session stays open for these
-#   disposable  every other buftype (nofile, prompt, quickfix, help)
-#               that is unmodified
-#
-# The handler never exits Neovim itself, so Neovim's own exit rules
-# stay in charge: :q! keeps its bang, an unsaved buffer refuses with a
-# clean one-line E37 (no Lua traceback), and another tabpage or a
-# terminal split keeps the app open with stock :q. Counted windows are
-# this tabpage's real (non-float) ones -- core/wins.lua, the same
-# scanner maximize.lua uses -- so picker-preview floats and notify
-# toasts change nothing.
-#
-# These tests run headlessly against the APPLIED autocmds.lua, with
-# buftype=nofile splits standing in for Snacks' windows: no plugins,
-# no network, no coupling to Snacks' current internal layout. :q is
-# driven as its own Ex command in the command queue -- the path a typed
-# :q takes (from inside a Lua chunk, Neovim defers nested exit
-# machinery, which silently defeats the handler). Harness invariants,
-# each learned the hard way:
-#
-#   - a failing assert() inside a +cmd does NOT stop later +cmds, so
-#     survive-case markers are written by the assertion chunk itself,
-#     as its LAST statement -- a failed assert means no marker
-#   - exit cases use a trailing +cquit 99 sentinel: it only ever runs
-#     if :q failed to exit, turning "did the process leave" into rc
-#   - survive cases additionally require rc==0 and an EMPTY stderr
-#     (only the E37 case expects output: exactly one E37 line, and no
-#     "Lua callback"/"stack traceback" noise)
-#   - -n and redirected stdin/stdout: a swapfile left by a crashed
-#     case would otherwise turn the next edit f1.txt into an E325
-#     prompt that reads the terminal and hangs the suite
-#
-# Hermetic like every headless run here: scrubbed env, HOME/XDG dirs
-# under $WORK (a stray nvim.log must never land in the chezmoi source
-# tree). Skipped with a notice when nvim is absent -- the same
-# host-adapting branch the EDITOR fallback takes.
-if ! command -v nvim >/dev/null 2>&1; then
-  ok "skipped: no nvim on PATH (behavioral branch runs where nvim lives)"
-else
-  NVQ="$WORK/nvim-q"; mkdir -p "$NVQ"/{home/cache,home/state,home/data,files,payload,err,marks}
-  printf 'a\n' > "$NVQ/files/f1.txt"; printf 'b\n' > "$NVQ/files/f2.txt"
-  NVQ_BINPATH="$(dirname "$(command -v nvim)"):/usr/bin:/bin:/usr/sbin:/sbin"
-  nvq() {  # $@ = nvim args; hermetic headless nvim in the applied-file test bed
-    ( cd "$NVQ/files" && env -i HOME="$NVQ/home" TERM=xterm-256color \
-        PATH="$NVQ_BINPATH" \
-        XDG_CACHE_HOME="$NVQ/home/cache" XDG_STATE_HOME="$NVQ/home/state" \
-        XDG_DATA_HOME="$NVQ/home/data" \
-        NVQ_AUTOCMDS="$NEWHOME/.config/nvim/lua/bruce/core/autocmds.lua" \
-        NVQ_LIB="$NVQ/payload/lib.lua" NVQ_MARK="${NVQ_MARK:-}" \
-        nvim --headless -n -u NONE -i NONE \
-        --cmd "lua package.path='$NEWHOME/.config/nvim/lua/?.lua;'..package.path" \
-        "$@" </dev/null >/dev/null ) 2> "$NVQ/err/${NVQ_ERR:-x}.err"
-  }
-  nvq_die() { die "nvim exit tests: $1 -- $(cat "$NVQ/err/$2.err" 2>/dev/null)" ; }
-  cat > "$NVQ/payload/lib.lua" <<'LUA'
--- Shared shape helpers. ordinary_wins mirrors the handler's normal-file
--- classification for assertions. open_aux_vsplit fakes one auxiliary
--- window the way Snacks' pickers/prompts look: its own buffer,
--- buftype=nofile. 'splitright' is off by default (the new window opens
--- LEFT), so focus is restored by window id, never by direction.
-function ordinary_wins()
-  local t = {}
-  for _, w in ipairs(vim.api.nvim_list_wins()) do
-    if vim.bo[vim.api.nvim_win_get_buf(w)].buftype == "" then t[#t + 1] = w end
-  end
-  return t
-end
-function open_aux_vsplit()
-  local editor = vim.api.nvim_get_current_win()
-  vim.cmd("vnew")
-  vim.bo.buftype = "nofile"
-  vim.api.nvim_set_current_win(editor)
-end
-LUA
-  case_setup() {  # $1 = case name, $2 = setup lua (after autocmds+lib)
-    { echo 'dofile(os.getenv("NVQ_AUTOCMDS"))'
-      echo 'dofile(os.getenv("NVQ_LIB"))'
-      echo "$2"; } > "$NVQ/payload/$1.lua"
-  }
-  case_assert() {  # $1 = case name, $2 = assertion lua; the marker write
-    # is the chunk's LAST statement, so any failed assert above it
-    # leaves no marker -- a -c error does not stop later -c commands
-    { echo 'dofile(os.getenv("NVQ_LIB"))'
-      echo "$2"
-      echo "vim.fn.writefile({'ok'}, os.getenv('NVQ_MARK'))"; } > "$NVQ/payload/$1-assert.lua"
-  }
-  # exit case: setup, then :q (or $3), then a sentinel that fails the run
-  # if the process was still alive to execute it
-  expect_exit() {  # $1 = case name, $2 = failure message, $3 = quit cmd (default q)
-    local rc=0
-    NVQ_ERR="$1" nvq "+luafile $NVQ/payload/$1.lua" "+${3:-q}" "+cquit 99" || rc=$?
-    (( rc == 0 )) || nvq_die "$2 (rc=$rc, sentinel ran -- the quit did not exit)" "$1"
-  }
-  # survive case: setup, :q, assert layout from a process that must still
-  # be running, then clean exit. Passes only when rc==0 AND every assert
-  # held AND (unless $3 says an error is expected) stderr is empty.
-  expect_survive() {  # $1 = case name, $2 = failure message, $3 = expected-stderr grep
-    local rc=0
-    NVQ_MARK="$NVQ/marks/$1" NVQ_ERR="$1" \
-      nvq "+luafile $NVQ/payload/$1.lua" "+q" \
-      "+luafile $NVQ/payload/$1-assert.lua" "+qa!" || rc=$?
-    (( rc == 0 )) || nvq_die "$2 (rc=$rc)" "$1"
-    [[ -f "$NVQ/marks/$1" ]] \
-      || nvq_die "$2 (marker missing -- nvim exited at :q or an assert failed)" "$1"
-    if [[ -n "${3:-}" ]]; then
-      grep -q "$3" "$NVQ/err/$1.err" \
-        || nvq_die "$2 (stderr lacks the expected '$3' refusal)" "$1"
-      grep -Eq 'Lua callback|stack traceback' "$NVQ/err/$1.err" \
-        && nvq_die "$2 (the refusal surfaced as a Lua traceback, not Neovim's own error)" "$1"
-      # anything else on stderr must be stock error text (an Exxx line or
-      # the command-line prefix) -- the refusal is Neovim's own E37 + its
-      # companion E162 naming the buffer, never handler noise
-      while IFS= read -r line; do
-        [[ -z "$line" || "$line" == "Error in command line:" || "$line" == E[0-9][0-9]*:* ]] \
-          || nvq_die "$2 (unexpected stderr line: '$line')" "$1"
-      done < "$NVQ/err/$1.err"
-    else
-      [[ ! -s "$NVQ/err/$1.err" ]] || nvq_die "$2 (unexpected stderr)" "$1"
-    fi
-  }
-
-  # plain :q, no auxiliary windows: stock behavior, handler inert
-  case_setup c0 'vim.cmd("edit f1.txt")'
-  expect_exit c0 "plain :q with no auxiliary UI must exit normally"
-  # one editor + disposable UI: one :q leaves the app
-  case_setup c1 'vim.cmd("edit f1.txt")
-open_aux_vsplit()'
-  expect_exit c1 ":q from the last session-holding window must exit"
-  # saved hidden buffers are windows-not-buffers: they do not hold it open
-  case_setup c3 'vim.cmd("set hidden")
-vim.cmd("edit f1.txt")
-vim.cmd("edit f2.txt")   -- f1 now loaded, hidden, SAVED
-open_aux_vsplit()'
-  expect_exit c3 "saved hidden buffers must not keep the app open"
-  # :q! keeps its bang: modified CURRENT editor + aux exits, discarding
-  case_setup c8 'vim.cmd("edit f1.txt")
-vim.cmd("normal! iunsaved")   -- the buffer the bang is aimed at
-open_aux_vsplit()'
-  expect_exit c8 ":q! must still force the exit" "q!"
-  # a float showing a real file is not part of the layout: feature stays on
-  case_setup c10 'vim.cmd("edit f1.txt")
-open_aux_vsplit()
-local fb = vim.api.nvim_create_buf(false, true)
-local fw = vim.api.nvim_open_win(fb, false, { relative = "editor", row = 1, col = 1, width = 20, height = 2 })
-vim.api.nvim_win_call(fw, function() vim.cmd("edit f2.txt") end)   -- real-file buffer, in a float'
-  expect_exit c10 "a real-file float must not block the exit"
-  # two visible editors: the first :q closes only that window
-  case_setup c2 'vim.cmd("edit f1.txt")
-local a = vim.api.nvim_get_current_win()
-open_aux_vsplit()
-vim.cmd("split")
-vim.cmd("edit f2.txt")
-vim.api.nvim_set_current_win(a)   -- :q from one of TWO editors'
-  case_assert c2 'local wins = vim.api.nvim_list_wins()
-local ordinary = ordinary_wins()
-assert(#wins == 2, "want 2 windows left (editor + aux), got " .. #wins)
-assert(#ordinary == 1, "want exactly 1 ordinary window, got " .. #ordinary)
-assert(vim.api.nvim_win_get_buf(ordinary[1]) == vim.fn.bufnr("f2.txt"),
-  "the wrong editor window survived")'
-  expect_survive c2 "two editors: :q must close only the current window"
-  # an editor in another tab keeps the app open (the current tab closes)
-  case_setup c4 'vim.cmd("edit f1.txt")
-open_aux_vsplit()
-vim.cmd("tabnew f2.txt")   -- second tab, ordinary editor
-vim.cmd("tabprevious")'
-  case_assert c4 'assert(#vim.api.nvim_list_tabpages() == 1,
-  "the editor tab must close, not the other way around")
-assert(#ordinary_wins() == 1, "want the other tab editor as the only ordinary window")
-local b = vim.fn.bufnr("f2.txt")
-assert(b > 0 and vim.fn.bufexists(b) == 1, "the other tab editor vanished")'
-  expect_survive c4 "an editor in another tab must prevent application exit"
-  # unsaved hidden buffer: clean E37 refusal, editor window still standing
-  case_setup c5 'vim.cmd("set hidden")
-vim.cmd("edit f1.txt")
-vim.cmd("normal! iunsaved")   -- modified, never written
-vim.cmd("edit f2.txt")        -- f1 hidden AND modified
-open_aux_vsplit()'
-  case_assert c5 'assert(#ordinary_wins() >= 1,
-  "the E37 refusal must leave the editing window standing")
-local b = vim.fn.bufnr("f1.txt")
-assert(b > 0 and vim.fn.bufexists(b) == 1, "the modified hidden buffer vanished")
-assert(vim.bo[b].modified, "the modified buffer lost its modified flag")'
-  expect_survive c5 "unsaved hidden buffer must block exit" "E37"
-  # :q from a disposable window is never promoted to an application exit
-  case_setup c6 'vim.cmd("edit f1.txt")
-vim.cmd("vnew")   -- focus STAYS on this nofile window
-vim.bo.buftype = "nofile"'
-  case_assert c6 'local wins = vim.api.nvim_list_wins()
-assert(#wins == 1, "quitting aux UI must close one window, got " .. #wins)
-assert(#ordinary_wins() == 1, "the ordinary editor must remain")
-assert(vim.api.nvim_win_get_buf(wins[1]) == vim.fn.bufnr("f1.txt"),
-  "the surviving window is not the editor")'
-  expect_survive c6 ":q from an auxiliary window must not exit the app"
-  # a terminal split holds the session: the job must survive :q
-  case_setup c7 'vim.cmd("edit f1.txt")
-local ed = vim.api.nvim_get_current_win()
-vim.cmd("belowright 30new")   -- the REPL / agent-terminal shape
-_G.jobid = vim.fn.termopen({ "/bin/sh", "-c", "sleep 60" })
-vim.api.nvim_set_current_win(ed)'
-  case_assert c7 'local wins = vim.api.nvim_list_wins()
-assert(#wins == 1, "want the terminal window alone after :q, got " .. #wins)
-assert(vim.bo[vim.api.nvim_win_get_buf(wins[1])].buftype == "terminal",
-  "the surviving window is not the terminal")
-assert(vim.fn.jobwait({ _G.jobid }, 0)[1] == -1,
-  "the terminal job died: :q from the editor killed the REPL/agent")'
-  expect_survive c7 "a terminal split must keep the app (and its job) open"
-  # a tab holding only aux UI: :q in the editor tab closes the tab, not the app
-  case_setup c9 'vim.cmd("edit f1.txt")
-vim.cmd("tabnew")   -- second tab, holds ONLY a disposable window
-vim.bo.buftype = "nofile"
-vim.cmd("tabprevious")'
-  case_assert c9 'assert(#vim.api.nvim_list_tabpages() == 1,
-  ":q must close the editor tab, not the whole app")
-local wins = vim.api.nvim_list_wins()
-assert(#wins == 1, "the aux-only tab must survive intact, got " .. #wins)
-assert(vim.bo[vim.api.nvim_win_get_buf(wins[1])].buftype == "nofile",
-  "the surviving tab is not the aux one")'
-  expect_survive c9 "an aux-only tab must not turn a tab :q into app exit"
-  ok "exit fires from the last holding window only; bang/E37/terminal/tab/float all stock-or-better"
-fi
-
-step "nvim prose wrap: md/txt wrap; code unwraps; ftplugins and :set wrap survive"
-# core/autocmds.lua maps filetypes to the window-local 'wrap': markdown
-# and text soft-wrap, every other filetype is left alone (the global
-# nowrap from core/options.lua stands). The map must re-sync on BOTH
-# FileType and BufWinEnter -- FileType covers detection, BufWinEnter
-# re-applies when an already-typed buffer enters a window. Three failure
-# shapes this step exists to catch, none visible to a source grep:
-#   leak     a window that showed markdown then displays a code buffer
-#            must come back to nowrap (md-then-lua)
-#   clobber  runtime ftplugins manage their own 'wrap' (checkhealth and
-#            man both `setlocal wrap breakindent linebreak`) and a manual
-#            :set wrap must survive buffer switches -- the rule unwraps
-#            only windows it wrapped itself (checkhealth case)
-#   strays   a filetype set on a hidden buffer must not touch the
-#            visible window (hidden-guard)
-# The harness runs with `filetype plugin on` registered BEFORE the module
-# under test (mirroring stock startup order), so the basic cases ride real
-# filetype detection -- the .md/.txt -> markdown/text mapping is asserted,
-# not assumed -- and the runtime ftplugins are present to be survived.
-# Each case is its own headless process against the APPLIED autocmds.lua,
-# so one window-local value cannot hide a leak in another. Harness
-# discipline is the nvim exit step's: the marker write is the payload's
-# LAST statement (a failed assert leaves no marker -- a -c error does not
-# stop later +cmds), rc must be 0, and stderr must be empty. Hermetic
-# like every headless run here: scrubbed env, HOME/XDG dirs under $WORK
-# (a stray nvim.log must never land in the chezmoi source tree). Skipped
-# with a notice when nvim is absent.
-if ! command -v nvim >/dev/null 2>&1; then
-  ok "skipped: no nvim on PATH (behavioral branch runs where nvim lives)"
-else
-  NVWRAP="$WORK/nvim-wrap"
-  mkdir -p "$NVWRAP"/{home/cache,home/state,home/data,files,payload,marks}
-  printf 'note\n' > "$NVWRAP/files/note.md"
-  printf 'note\n' > "$NVWRAP/files/note.txt"
-  printf -- '-- code\n' > "$NVWRAP/files/code.lua"
-  printf 'x = 1\n' > "$NVWRAP/files/code.py"
-  nvwrap_die() { die "nvim wrap tests: $1 -- $(cat "$NVWRAP/$2.err" 2>/dev/null)"; }
-  nvwrap_case() {  # $1 = case name, $2 = test lua (after the preamble)
-    { echo 'vim.g.loaded_python3_provider = 0  -- keep ftplugin/python.vim from provider-hunting'
-      # vim.opt (not vim.go): :set semantics -- vim.go would leave the
-      # initial window's local wrap=true (the stock default) standing
-      echo 'vim.opt.wrap = false'
-      echo 'dofile(os.getenv("NVWRAP_AUTOCMDS"))'
-      echo "$2"
-      echo "vim.fn.writefile({'ok'}, os.getenv('NVWRAP_MARK'))"; } \
-      > "$NVWRAP/payload/$1.lua"
-    local rc=0
-    ( cd "$NVWRAP/files" && env -i HOME="$NVWRAP/home" TERM=xterm-256color \
-        PATH="$(dirname "$(command -v nvim)"):/usr/bin:/bin:/usr/sbin:/sbin" \
-        XDG_CACHE_HOME="$NVWRAP/home/cache" XDG_STATE_HOME="$NVWRAP/home/state" \
-        XDG_DATA_HOME="$NVWRAP/home/data" \
-        NVWRAP_AUTOCMDS="$NEWHOME/.config/nvim/lua/bruce/core/autocmds.lua" \
-        NVWRAP_MARK="$NVWRAP/marks/$1" \
-        nvim --headless -n -u NONE -i NONE \
-        --cmd "filetype plugin on" \
-        --cmd "lua package.path='$NEWHOME/.config/nvim/lua/?.lua;'..package.path" \
-        "+luafile $NVWRAP/payload/$1.lua" +qa! \
-        </dev/null >/dev/null ) 2> "$NVWRAP/$1.err" || rc=$?
-    (( rc == 0 )) || nvwrap_die "case $1 (rc=$rc)" "$1"
-    [[ -f "$NVWRAP/marks/$1" ]] \
-      || nvwrap_die "case $1 (marker missing -- an assert failed)" "$1"
-    [[ ! -s "$NVWRAP/$1.err" ]] || nvwrap_die "case $1 (unexpected stderr)" "$1"
-  }
-  # the basic cases: real detection, one fresh process each
-  nvwrap_case md 'vim.cmd("edit note.md")
-assert(vim.bo.filetype == "markdown", "detection: .md must map to markdown")
-assert(vim.wo.wrap == true, "markdown must wrap")
-assert(vim.go.wrap == false, "wrapping must stay window-local")'
-  nvwrap_case txt 'vim.cmd("edit note.txt")
-assert(vim.bo.filetype == "text", "detection: .txt must map to text")
-assert(vim.wo.wrap == true, "text must wrap")
-assert(vim.go.wrap == false, "wrapping must stay window-local")'
-  nvwrap_case code 'vim.cmd("edit code.lua")
-assert(vim.bo.filetype == "lua", "detection: .lua must map to lua")
-assert(vim.wo.wrap == false, "lua must keep nowrap")
-vim.cmd("edit code.py")
-assert(vim.bo.filetype == "python", "detection: .py must map to python")
-assert(vim.wo.wrap == false, "python must keep nowrap")
-assert(vim.go.wrap == false, "the global default must stay off")'
-  # the clobber case: the checkhealth ftplugin's own wrap/linebreak/
-  # breakindent must survive the rule (its wrap comes from
-  # $VIMRUNTIME/ftplugin/checkhealth.vim, not from us) -- and prose
-  # still wraps beside it
-  nvwrap_case checkhealth 'vim.cmd("enew")
-vim.bo.filetype = "checkhealth"
-assert(vim.wo.wrap == true, "checkhealth ftplugin wrap must survive the rule")
-assert(vim.wo.linebreak == true, "checkhealth ftplugin linebreak must survive")
-assert(vim.wo.breakindent == true, "checkhealth ftplugin breakindent must survive")
-vim.cmd("edit note.md")
-assert(vim.bo.filetype == "markdown" and vim.wo.wrap == true,
-  "prose must still wrap beside ftplugins")'
-  # the leak cases: one window, one process, both directions
-  nvwrap_case md-then-lua 'vim.cmd("edit note.md")
-assert(vim.wo.wrap == true, "markdown must wrap first")
-vim.cmd("edit code.lua")   -- same window, now a code buffer
-assert(vim.wo.wrap == false, "the window must unwrap for lua")'
-  nvwrap_case lua-then-text 'vim.cmd("edit code.lua")
-assert(vim.wo.wrap == false, "lua must start unwrapped")
-vim.cmd("edit note.txt")   -- same window, now prose
-assert(vim.wo.wrap == true, "the window must wrap for text")'
-  # the stray case: a filetype set on a hidden buffer (tooling-style)
-  # must not touch the window showing an unrelated buffer
-  nvwrap_case hidden-guard 'vim.cmd("edit code.lua")
-assert(vim.wo.wrap == false, "the visible window must start unwrapped")
-local hidden = vim.fn.bufadd("note.md")
-vim.fn.bufload(hidden)
-vim.bo[hidden].filetype = "markdown"
-assert(vim.fn.win_findbuf(hidden)[1] == nil, "the md buffer must be hidden")
-assert(vim.wo.wrap == false,
-  "a filetype set on a hidden buffer must not touch the visible window")'
-  # the second-window case: an already-loaded md buffer entering a
-  # window that has never shown it
-  nvwrap_case second-window 'vim.cmd("edit note.md")
-assert(vim.wo.wrap == true, "markdown must wrap first")
-vim.cmd("edit code.lua")   -- note.md is now hidden but loaded
-assert(vim.wo.wrap == false, "the code window must be unwrapped")
-vim.cmd("vnew")
-vim.cmd("buffer " .. vim.fn.bufnr("note.md"))
-assert(vim.wo.wrap == true, "the second window must wrap for the md buffer")'
-  ok "md/txt wrap; leaks unwrap; checkhealth ftplugin and hidden-buffer strays intact"
-fi
-
 step "light-mode: the whole stack follows the appearance setting"
 # theme lookup helpers: the same resolver the templates call at apply time.
 # Settings come from settings.toml (the user-facing file at the repo root).
@@ -668,16 +373,6 @@ fi
 # colors step below. (A spot-check of two lines is not enough: a swapped
 # slot rides the orphan-hex guard, because the wrong hex is still a hex
 # the theme defines.)
-# Neovim: 'background' comes from the mode (OS when system) at startup,
-# re-checked on focus.
-[[ -f "$NEWHOME/.config/nvim/lua/bruce/core/appearance.lua" ]] \
-  || die "nvim core/appearance.lua missing"
-grep -q "mode = \"$MODE\"" "$NEWHOME/.config/nvim/lua/bruce/core/theming.lua" \
-  || die "nvim theming.lua mode does not match the palette setting"
-grep -q 'bruce.core.appearance' "$NEWHOME/.config/nvim/init.lua" \
-  || die "init.lua does not sync the OS appearance"
-grep -q 'FocusGained' "$NEWHOME/.config/nvim/lua/bruce/core/autocmds.lua" \
-  || die "no FocusGained re-sync of the appearance"
 # delta: git and lazygit render through the appearance-aware wrapper.
 [[ -x "$NEWHOME/.local/bin/delta-theme" ]] \
   || die "~/.local/bin/delta-theme missing or not executable"
@@ -737,7 +432,7 @@ elif [[ "$MODE" == light ]]; then
 else
   run_case dark dark; run_case dark light
 fi
-ok "ghostty theme line, nvim mode, delta wrapper, pi pair all match the settings"
+ok "Ghostty theme line, delta wrapper, and Pi theme match the settings"
 
 step "colors: themes resolve on the fly, no orphan hexes"
 # The palette system: the appearance settings (settings.toml, repo root)
@@ -755,18 +450,14 @@ themeget "$DTHEME" roles.bg >/dev/null \
   || die "dark_theme '$DTHEME' does not resolve from themes/ -- run scripts/themes-sync.sh"
 # Every hex in any color-carrying output must come from the resolved
 # themes -- including files that should hold none today (ps1, ghostty
-# config, gitconfig, delta-theme, the static nvim files, the pi
-# extensions): a hardcoded color anywhere defeats the whole single-source
-# design.
+# config, gitconfig, delta-theme, and the Pi extensions): a hardcoded
+# color anywhere defeats the single-source design.
 palhex="$(python3 "$SOURCE/scripts/theme.py" --hexes "$LTHEME" "$DTHEME")"
 for f in "$NEWHOME/.pi/agent/themes/dotfiles-light.json" \
          "$NEWHOME/.pi/agent/themes/dotfiles-dark.json" \
          "$NEWHOME/.pi/agent/extensions/provider-usage.ts" \
          "$NEWHOME/.pi/agent/extensions/title-screen.ts" \
-         "$NEWHOME/.config/nvim/lua/bruce/core/theming.lua" \
          "$NEWHOME/.config/zsh/ps1.zsh" \
-         "$NEWHOME/.config/nvim/lua/bruce/plugins/ui.lua" \
-         "$NEWHOME/.config/nvim/lua/bruce/colors/scheme.lua" \
          "$NEWHOME/.config/ghostty/config" \
          "$NEWHOME/.config/ghostty/themes/dotfiles-light" \
          "$NEWHOME/.config/ghostty/themes/dotfiles-dark" \
@@ -782,15 +473,6 @@ for f in "$NEWHOME/.pi/agent/themes/dotfiles-light.json" \
       || die "$(basename "$f") carries hex $h, not defined by the active themes"
   done
 done
-# The rendered nvim data module must carry the chosen themes' roles verbatim.
-for side in light dark; do
-  t="$( [[ $side == light ]] && echo "$LTHEME" || echo "$DTHEME" )"
-  for role in bg fg red blue; do
-    want="$(themeget "$t" "roles.$role")"
-    grep -q "[[:space:]]$role = \"$want\"" "$NEWHOME/.config/nvim/lua/bruce/core/theming.lua" \
-      || die "theming.lua $side.$role does not match the $t roles"
-  done
-done
 # Herdr carries this same terminal palette in native JSON, slot for slot;
 # the desktop setup harness below checks every field against the resolver.
 # pi themes: the SSH guarantee, checked against the resolver's own
@@ -799,9 +481,9 @@ done
 # cube, and a hex that is not one of the two live tints would mean
 # SSH'd pi is back to showing the rendering machine's opinion.
 # Provenance: each accent role IS its palette entry, and pi rides that
-# same slot -- if derive_roles ever maps a role from a different entry,
-# pi and nvim/lualine silently disagree and this fails. The rendered
-# themes are then loaded as JSON and every colors reference resolved
+# same slot -- a role mapped from a different entry would disagree with
+# the terminal palette. The rendered themes are loaded as JSON and every
+# colors reference resolved
 # against the vars block: the old per-key templating failed `chezmoi
 # apply` loudly on a bad name, the vars indirection renders fine -- pi
 # would silently fall back to its built-in theme.
@@ -828,8 +510,7 @@ for side, theme in (("light", ltheme), ("dark", dtheme)):
         sys.exit("pi vars: bg/fg must ride the terminal defaults")
     for role, slot in ACCENT_SLOTS.items():
         if parse_hex(term["palette_%d" % slot]) != parse_hex(roles[role]):
-            sys.exit("%s: roles.%s drifted from palette_%d -- pi and "
-                     "nvim/lualine would disagree" % (theme, role, slot))
+            sys.exit("%s: roles.%s drifted from palette_%d" % (theme, role, slot))
         if piv[role] != slot:
             sys.exit("%s: pi var %s no longer rides its slot" % (theme, role))
     # grey family: slot 8 is the theme author's muted color by design
@@ -863,8 +544,7 @@ for side, theme in (("light", ltheme), ("dark", dtheme)):
     # the generated Ghostty user theme: EVERY line must be the resolved
     # palette (the shell used to spot-check 2 of 22 lines; a swapped slot
     # rode the orphan-hex guard because the wrong hex was still a theme
-    # hex -- and Ghostty would render it while nvim/lualine/pi rendered
-    # the true one, the exact divergence this step exists to prevent)
+    # hex -- but it would make the viewing terminal display the wrong color)
     f = "%s/.config/ghostty/themes/dotfiles-%s" % (home, side)
     want = ["palette = %d=%s" % (i, term["palette_%d" % i]) for i in range(16)]
     want += ["%s = %s" % (k, term[k]) for k in (
@@ -917,8 +597,7 @@ step "pi vars: sparse custom themes ride hexes, not defaulted slots"
 # Every catalog theme ships a full 16-color palette, but a hand-written
 # theme (DOTFILES_THEMES) can leave slots out -- the resolver
 # defaults them to the background hex. Riding such a slot as an index
-# would show the VIEWING terminal's own color there while nvim/lualine
-# render the derived roles: a silent divergence between the apps.
+# would show an unrelated color from the viewing terminal's palette.
 sparse="$WORK/sparse-themes"; mkdir -p "$sparse"
 cat > "$sparse/SparseTest" <<'CONF'
 background = #101010
@@ -945,8 +624,6 @@ out="$(fresh_zsh '
   echo "hist=$HISTFILE"
   echo "plen=${#PROMPT}"
   echo "zdot=${ZDOTDIR:-}"
-  echo "editor=$EDITOR"
-  echo "hasnvim=$(command -v nvim >/dev/null && echo yes || echo no)"
   echo "share=$( [[ -o sharehistory ]] && echo yes || echo no )"
   echo "alias=$(alias ll >/dev/null 2>&1 && echo yes || echo no)"
 ' || true)"
@@ -955,17 +632,29 @@ out="$(fresh_zsh '
 "* ]] || die "ZDOTDIR should be unset: $out"
 plen="$(sed -n 's/^plen=//p' <<<"$out")"
 (( plen > 50 )) || die "PROMPT looks like a default prompt (len $plen)"
-editor="$(sed -n 's/^editor=//p' <<<"$out")"
-hasnvim="$(sed -n 's/^hasnvim=//p' <<<"$out")"
-if [[ "$hasnvim" == yes ]]; then
-  [[ "$editor" == nvim ]] || die "EDITOR should be nvim when nvim resolves"
-else
-  [[ "$editor" == vim ]] || die "EDITOR should fall back to vim without nvim"
-fi
 [[ "$out" == *"share=yes"* ]] || die "SHARE_HISTORY not on"
 [[ "$out" == *"alias=yes"* ]] || die "aliases missing"
 [[ -f "$NEWHOME/.zcompdump" ]] || die "compinit did not run"
-ok "prompt, shared history, options, aliases, completion, EDITOR=$editor (nvim=$hasnvim)"
+ok "prompt, shared history, options, aliases, completion"
+
+step "EDITOR and VISUAL: ttt when available, vim otherwise"
+# The shell sources this optional user file after adding Homebrew to PATH
+# but before choosing an editor. Shadow the host PATH in the scratch home.
+editor_bin="$WORK/editor-bin"
+mkdir -p "$editor_bin"
+printf '#!/bin/sh\nexit 99\n' > "$editor_bin/nvim"
+chmod +x "$editor_bin/nvim"
+printf 'export PATH="%s:/usr/bin:/bin:/usr/sbin:/sbin"\n' "$editor_bin" \
+  > "$NEWHOME/.local/bin/env"
+chmod +x "$NEWHOME/.local/bin/env"
+[[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == vim/vim ]] \
+  || die "without ttt both variables should fall back to Vim, even with nvim installed"
+printf '#!/bin/sh\nexit 99\n' > "$editor_bin/ttt"
+chmod +x "$editor_bin/ttt"
+[[ "$(fresh_zsh 'print -r -- "$EDITOR/$VISUAL"')" == ttt/ttt ]] \
+  || die "with ttt both editor variables should choose it"
+rm "$NEWHOME/.local/bin/env"
+ok "both branches select the same editor for EDITOR and VISUAL"
 
 step "shell integrations: guarded, after compinit, syntax highlighting last"
 # The three quality-of-life blocks (fzf keybindings, autosuggestions,
@@ -1185,15 +874,6 @@ out="$(cat "$WORK/prompt-visual")"
 blanks="$(grep -c '^$' "$WORK/prompt-visual")"
 (( blanks == 2 )) || die "want exactly 2 blank lines (one per command, none after clear), got $blanks: $out"
 ok "2 commands -> 2 blank lines; clear and empty prompts add none"
-
-if [[ "$WITH_NVIM" == 1 ]]; then
-  step "neovim bootstrap from scratch (--nvim)"
-  HOME="$NEWHOME" nvim --headless "+Lazy! restore" +qa >/dev/null 2>&1 \
-    || die "Lazy restore failed"
-  [[ -d "$NEWHOME/.local/share/nvim/lazy" ]] \
-    || die "plugins were not installed into the temp HOME"
-  ok "plugins restored from lazy-lock.json into pristine HOME"
-fi
 
 step "pi wrapper: new sessions only, named after the project or topic"
 # The wrapper in .zshrc: `pi` always starts a NEW tmux session wrapped
@@ -1475,7 +1155,6 @@ links = re.findall(r"\[[^\]]+\]\(([^)]+)\)", text)
 required = {
     "../../../AGENTS.md",
     "../../../AGENTS.md#verifying-a-change",
-    "../../../AGENTS.md#after-changing-plugins",
     "../../../docs/developing.md",
 }
 assert required <= set(links), "skill lost a required runbook link"
@@ -1491,13 +1170,8 @@ for link in links:
 PY
 then die "local skill frontmatter or links invalid (see python output above)"
 fi
-# Retain whole-line guards on the source runbook's load-bearing commands.
-for cmd in \
-  "nvim --headless some.py '+lua vim.wait(6000, function() return #vim.lsp.get_clients({bufnr=0}) >= 2 end); for _,c in ipairs(vim.lsp.get_clients({bufnr=0})) do print(c.name) end' +qa" \
-  'chezmoi re-add ~/.config/nvim/lazy-lock.json'; do
-  grep -qxF -- "$cmd" "$SOURCE/AGENTS.md" \
-    || die "AGENTS.md lost a command line the runbook needs: $cmd"
-done
+grep -q '^scripts/smoke-test.sh' "$SOURCE/AGENTS.md" \
+  || die "AGENTS.md lost the smoke-test command the runbook links to"
 HOME="$NEWHOME" node "$SOURCE/scripts/test-project-skills.mjs" "$SOURCE" "$NEWHOME" \
   || die "project skill discovery harness failed"
 ok "local frontmatter + runbook links valid; runbook never installed to HOME"

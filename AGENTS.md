@@ -6,10 +6,10 @@ or anything else that reads the cross-agent AGENTS.md convention).
 ## What this is
 
 A chezmoi-managed dotfiles repo for an agent-focused terminal workflow:
-Neovim is the bulk of it, plus the zsh shell config shared by every terminal
-and SSH session, Ghostty (theme + ssh terminfo auto-install), git tooling
-(delta, lazygit), tmux (detachable sessions), Herdr desktop/core, and the pi
-coding agent (GPT-6 via ChatGPT/Codex by default, with Z.ai/GLM also available).
+ttt, the zsh shell shared by every terminal and SSH session, Ghostty
+(theme + SSH terminfo), Git tooling (delta, lazygit), tmux (detachable
+sessions), Herdr desktop/core, and the pi coding agent (GPT-6 via
+ChatGPT/Codex by default, with Z.ai/GLM also available).
 
 `docs/` at the repo root (never installed -- see `.chezmoiignore`) holds one
 page per tool plus `docs/developing.md`, the long-form maintainer guide:
@@ -32,8 +32,8 @@ grant access, distribute credentials, or change firewall/router/tailnet policy.
 See docs/ssh.md for the integration boundary; apply must not depend on the
 private repo.
 
-- **Source of truth:** this repo — `private_dot_config/nvim/` for Neovim.
-- **Target:** the files in `$HOME` (`~/.config/nvim` etc.) — build artifacts.
+- **Source of truth:** this repo.
+- **Target:** the files chezmoi manages in `$HOME` — build artifacts.
   **Never edit them directly.** Edit here, then `chezmoi apply`.
 - `private_` prefix exists because `~/.config` is mode 0700; chezmoi preserves that.
 - `dot_` prefix maps to a leading `.` in the target. Any dotfile nested inside a
@@ -43,7 +43,10 @@ private repo.
 ## Architecture
 
 ```
+Brewfile                   # Homebrew installs stock ttt; setup trusts only
+                            # the upstream formula (docs/ttt.md)
 dot_zshrc.tmpl              # interactive shell: options, history, aliases,
+                            # EDITOR/VISUAL (ttt if installed, otherwise vim),
                             # clipboard helpers (clipcopy/clippaste, over
                             # pbcopy/pbpaste), prompt; the pi() wrapper --
                             # every new conversation gets
@@ -94,17 +97,7 @@ scripts/theme.py           # the resolver templates call at apply time (via
                             # chezmoi's `output`): parse+derive each theme
                             # from the vendored mirror -- no network or
                             # Ghostty/Herdr install needed for `chezmoi apply`
-private_dot_config/nvim/
-├── init.lua              # sets mapleader, syncs appearance, then requires
-│                         # core.* and bruce.lazy
-├── lazy-lock.json        # committed; pins exact plugin revisions
-└── lua/bruce/
-    ├── lazy.lua          # bootstrap + { import = "bruce.plugins" }
-    ├── core/theming.lua.tmpl  # GENERATED: mode + both themes' role tables
-    │                     # -- nvim's ONLY rendered file
-    ├── core/appearance.lua    # mode-aware background + scheme application
-    ├── colors/scheme.lua      # the colorscheme, generated from the roles
-    └── plugins/          # one spec file per concern, auto-imported
+private_dot_config/ttt/   # one indexed theme; modify settings.theme only
 private_dot_config/zsh/ps1.zsh       # the prompt (git state, duration, exit
                             # code); fully indexed colors 0-15 -- static, follows
                             # whatever theme the terminal runs
@@ -155,9 +148,6 @@ docs/                      # repo-level docs, never installed: one page per
                             # tool + developing.md (the maintainer guide)
 ```
 
-Adding a plugin = drop a file in `lua/bruce/plugins/` returning a lazy.nvim
-spec. No `init.lua` edit.
-
 ## Rules for this config
 
 **macOS only.** The target is a Mac with Homebrew and zsh; SSH *into* the
@@ -196,13 +186,11 @@ provider credentials in `~/.pi/agent/auth.json` — unmanaged, never
 committed. `/login` also supports Z.ai as an alternative to the environment
 variable.
 
-**No `pcall(require, ...)` guards.** The previous config wrapped every plugin
-file in `local ok, x = pcall(require, "..."); if not ok then return end`. That
-turned loud, fixable startup errors into silent feature loss — it is why the LSP
-was broken for months with no error shown. Let failures be loud.
-
-`pcall` is fine where failure is genuinely expected and not exceptional (e.g.
-`vim.treesitter.start` on a filetype with no parser).
+**Editor: ttt, appearance only.** Manage one indexed theme and patch only
+`settings.json`'s `theme` key. Keep other preferences, keymaps, plugins, and
+editor integrations unmanaged. Apply retires only the exact Neovim paths
+formerly shipped here. For installation, migration, and local/SSH checks,
+read [docs/ttt.md](docs/ttt.md).
 
 **Colors: three appearance settings, one committed mirror.** Appearance
 is edited only via `settings.toml` at the repo root (`theme`,
@@ -212,43 +200,16 @@ upstream README gallery is the browser; `scripts/themes-sync.sh`
 refreshes the mirror by hand). Templates resolve each
 name at apply time via `scripts/theme.py` (chezmoi `output`),
 parsed + derived from the mirror — no network or Ghostty/Herdr install
-needed for apply: what the mirror holds is what the themed surfaces render
-(delta falls back to the terminal's own palette; nvim/lualine use a scheme
-generated from the roles). Herdr's generated themes use Ghostty's exact
-resolved terminal palettes; the app derives its native UI from them.
-Never hardcode a hex or theme name in a managed file — render it from the
-resolver or read it via `bruce.core.theming`. Surfaces that travel over
-SSH (the prompt, pi's TUI) avoid hexes entirely: they render in the
+needed for apply. Herdr derives its native UI from the exact same terminal
+palettes as Ghostty. Never hardcode a hex or theme name in a managed file —
+render it from the resolver. The prompt, ttt theme, and Pi's TUI ride the
 terminal's indexed slots, which the *viewing* terminal maps through its
 own palette — pi's only hexes are the two live-derived tool tints, where
 the fixed xterm cube has no honest match (a sparse custom theme whose
 slots the author left out also falls back to role hexes — see `pi_vars`).
-In nvim, only
-`core/theming.lua` is generated; the rest is static Lua. The smoke test's
-color-system step is the drift guard (names resolve, no orphan hexes, roles
-verbatim, pi rides the slots, Herdr matches Ghostty's terminal palettes). `chezmoi
-re-add` skips
-template-sourced files (e.g. pi's `settings.json.tmpl`): fold pi's
-self-bumps in by hand. See docs/developing.md ("pi self-bumps") for the
-runbook.
-
-**Language servers come from Homebrew, not Mason.** Mason is deliberately
-not installed:
-one package manager, versions visible in `Brewfile`, no duplicate copies, no
-PATH shadowing. To add a server: add it to `Brewfile`, then to the
-`vim.lsp.enable({...})` list *and* the `exes` table (which drives the
-missing-binary warning) in `lua/bruce/plugins/lsp.lua`.
-
-**Prefer built-ins.** Neovim 0.12 already provides commenting (`gc`/`gcc`), LSP
-keymaps (`grn` `gra` `grr` `gri` `gO` `K`), and the LSP framework. Do not add
-plugins for these.
-
-**Keymaps are load-bearing.** Everything in `core/keymaps.lua` is long-standing
-muscle memory. Do not "tidy" them. Two intentional quirks:
-- The file explorer is `<leader>.` (a leader chord, like every other action);
-  `<C-h>`/`<C-j>`/`<C-k>`/`<C-l>` are uniformly window movement, never actions.
-- Terminal mode has `<C-k>`/`<C-h>`/`<C-l>` but no `<C-j>`, because the REPL is
-  the bottom split.
+The smoke test checks role provenance, Pi's slot mapping, and Herdr's
+palette parity with Ghostty. `chezmoi re-add` skips template-sourced files:
+for Pi's settings writes, see [pi self-bumps](docs/developing.md#pi-self-bumps).
 
 **Global skills: one selection, auto-discovery symlinks.** Clone our fork,
 `brucepucci/skills`, into `~/gh/skills` before applying. Its root
@@ -282,16 +243,6 @@ Use the five default triage labels. See `docs/agents/triage-labels.md`.
 Single-context: root `GLOSSARY.md` and `docs/adr/`.
 See `docs/agents/domain.md`.
 
-## After changing plugins
-
-```
-:Lazy sync
-chezmoi re-add ~/.config/nvim/lazy-lock.json
-```
-
-The lockfile must be committed — it is the reproducibility guarantee and makes a
-bad update bisectable via `git log -p -- private_dot_config/nvim/lazy-lock.json`.
-
 ## Verifying a change
 
 Verification is required after every change and again before pushing or
@@ -307,30 +258,9 @@ diff/apply and run scripts there; `chezmoi cd` selects the configured source,
 not the current checkout.
 
 ```bash
-chezmoi cd                  # -> ~/.local/share/chezmoi, if using the default source
-scripts/smoke-test.sh      # from-scratch apply + shell behavior, ~1s -- run
-                           # this after EVERY change (see docs/developing.md
-                           # for the full test pyramid and the VM tiers)
-chezmoi diff && chezmoi apply
-nvim --headless "+checkhealth" "+w! /tmp/h.txt" +qa && grep -E 'ERROR|WARNING' /tmp/h.txt
+scripts/smoke-test.sh       # scratch HOME: fresh install, upgrade, shell behavior
+chezmoi diff                 # preview the live changes; apply only when intended
 ```
 
-For LSP changes, confirm clients actually attach — this config exists partly
-because they silently did not:
-
-```bash
-nvim --headless some.py '+lua vim.wait(6000, function() return #vim.lsp.get_clients({bufnr=0}) >= 2 end); for _,c in ipairs(vim.lsp.get_clients({bufnr=0})) do print(c.name) end' +qa
-```
-
-## Designated successors
-
-If one of these breaks, this is the intended replacement — noted so the decision
-does not have to be re-derived:
-
-| Current | Successor | Note |
-|---|---|---|
-| `tpope/vim-surround` | `mini.surround` | different keys: `gsa`/`gsd`/`gsr` |
-| `markdown-preview.nvim` | `toppair/peek.nvim` | Deno-based |
-| `blink.cmp` | built-in `vim.o.autocomplete` | 0.12+; loses docs window & snippet ranking |
-| lazy.nvim | `vim.pack` | built-in, has its own lockfile; blocked on lazy-loading support |
-| `dlyongemallo/diffview.nvim` | `sindrets/diffview.nvim` | the fork exists only because upstream went quiet in 2024 |
+For changes to the editor's install or selection, also follow the manual
+local and SSH checks in [docs/ttt.md](docs/ttt.md#verify).
