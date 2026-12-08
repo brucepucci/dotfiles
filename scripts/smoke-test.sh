@@ -289,7 +289,9 @@ assert not (home / 'gh/skills').exists(), 'fresh apply must not require or creat
 settings = json.loads((home / '.pi/agent/settings.json').read_text())
 assert settings['packages'] == [
     'npm:@gotgenes/pi-permission-system', 'npm:@tintinweb/pi-subagents',
+    'npm:@dietrichgebert/ponytail',
 ], 'managed npm package declarations drifted'
+assert not (home / '.pi/agent/npm').exists(), 'apply installed Pi package payloads'
 assert 'skills' not in settings, 'explicit Pi paths duplicate auto-discovery'
 skills = home / '.agents/skills'
 assert sorted(p.name for p in skills.iterdir()) == ['grilling', 'to-spec', 'wait-what']

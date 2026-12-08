@@ -19,7 +19,7 @@ The pieces, kept deliberately separate:
 | The provider-usage extension | `dot_pi/agent/extensions/provider-usage.ts` → `~/.pi/agent/extensions/provider-usage.ts` | **yes — plain static file** |
 | The title-screen extension | `dot_pi/agent/extensions/title-screen.ts` → `~/.pi/agent/extensions/title-screen.ts` | **yes — plain static file** |
 | The permission-system package | `"packages"` in `dot_pi/agent/settings.json.tmpl` + `dot_pi/agent/extensions/private_pi-permission-system/config.json` | **yes — package entry and plain policy file** |
-| The subagents package | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes — entry only; npm payload unmanaged** |
+| Subagents and Ponytail packages | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes — entries only; npm payloads unmanaged** |
 | Provider credentials | ChatGPT/Codex (default) via `/login`; Z.ai as an alternative via `ZAI_API_KEY` in `~/.zsh/secrets.zsh` or `/login` | **no — credentials are secrets, never in the repo** |
 
 ## Launch and updates
@@ -47,7 +47,11 @@ targetless runs, and unlisted flags.
     "openai-codex/gpt-6.2-astra"
   ],
   "theme": "dotfiles-light/dotfiles-dark",
-  "packages": ["npm:@gotgenes/pi-permission-system", "npm:@tintinweb/pi-subagents"]
+  "packages": [
+    "npm:@gotgenes/pi-permission-system",
+    "npm:@tintinweb/pi-subagents",
+    "npm:@dietrichgebert/ponytail"
+  ]
 }
 ```
 
@@ -78,6 +82,11 @@ targetless runs, and unlisted flags.
   no custom agent configuration is managed here. Unpinned, like the
   permission system; update with `pi update --extensions`. After restarting
   Pi, `/agents` opens agent management and settings.
+
+- **[`@dietrichgebert/ponytail`](https://github.com/DietrichGebert/ponytail)** —
+  coding guidance and review/audit commands. Active by default in `full`
+  mode; use `/ponytail status` to check it or `/ponytail off` to disable it
+  for the current session. Unpinned, like the other npm packages.
 
 For the permission system, three distinct pieces, only two of them managed:
 
@@ -118,14 +127,14 @@ write local metadata, or fetch missing objects; use it in trusted checkouts.
 Use isolation for untrusted code or when credentials must be inaccessible.
 See [verification and rollout](developing.md#change-the-pi-approval-policy).
 
-On a **fresh machine**, `chezmoi apply` writes the entry but not the
-payload — pi auto-installs missing *project* packages at startup, never
-user-scope ones. Install both packages once after the first apply
-(idempotent — each command reconciles the existing install):
+On a **fresh machine**, `chezmoi apply` writes the package declarations,
+not the payloads. Pi installs missing packages when it starts or you run
+`/reload`, if online. To install explicitly after applying:
 
 ```bash
 pi install npm:@gotgenes/pi-permission-system
 pi install npm:@tintinweb/pi-subagents
+pi install npm:@dietrichgebert/ponytail
 ```
 
 `pi list` shows what's registered; the permission-system review log lands in
