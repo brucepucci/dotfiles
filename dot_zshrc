@@ -1,0 +1,312 @@
+# ~/.zshrc — the interactive shell config, read by EVERY terminal on this
+# machine: Ghostty, Terminal.app, iTerm2, and SSH sessions alike. Managed by
+# chezmoi (dot_zshrc in the dotfiles repo) — edit it there, not here.
+# Login-shell PATH lives in ~/.zprofile; this file is the
+# interactive half: options, history, completion, keybindings, shell
+# integrations (fzf, autosuggestions, syntax highlighting), aliases,
+# secrets, prompt.
+
+# --- PATH -------------------------------------------------------------------
+# Login shells get Homebrew from ~/.zprofile; this re-establishes it for
+# non-login interactive shells (nested zsh, emulators that skip .zprofile).
+if [[ -x /opt/homebrew/bin/brew ]]; then
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+elif [[ -x /usr/local/bin/brew ]]; then
+  eval "$(/usr/local/bin/brew shellenv)"
+fi
+
+# Tools that install to ~/.local/bin (uv, remctl). Guarded so machines
+# without it stay quiet.
+[[ -x $HOME/.local/bin/env ]] && . "$HOME/.local/bin/env"
+
+# Version managers, if used. Uncomment what applies.
+# eval "$(mise activate zsh)"
+# eval "$(pyenv init -)"
+
+# Non-login shells (or the user env above) may not have the launcher on PATH.
+[[ ":$PATH:" == *":$HOME/.local/bin:"* ]] || path+=("$HOME/.local/bin")
+
+# Use a blocking launcher for Git, but a targeted apply may not install it.
+if [[ -x $HOME/.local/bin/ttt-editor ]] && command -v ttt >/dev/null; then
+  export EDITOR=ttt-editor VISUAL=ttt-editor
+else
+  export EDITOR=vim VISUAL=vim
+fi
+
+# --- History ----------------------------------------------------------------
+# ONE history file for every terminal and every SSH session, deliberately
+# $HOME-pinned so nothing can quietly fork history off to a second file
+# again. SHARE_HISTORY merges sessions live: a command entered in Ghostty is
+# immediately on Ctrl-R in iTerm2 (and vice versa).
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=50000
+SAVEHIST=50000
+setopt EXTENDED_HISTORY SHARE_HISTORY INC_APPEND_HISTORY
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS HIST_VERIFY
+
+# --- Shell behavior ---------------------------------------------------------
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+setopt INTERACTIVE_COMMENTS NO_BEEP
+setopt EXTENDED_GLOB NO_NOMATCH   # NO_NOMATCH: unmatched globs pass through
+                                  # unchanged instead of erroring, as in bash
+
+# --- Completion -------------------------------------------------------------
+# Hand-written completions (e.g. remctl), if present.
+[[ -d $HOME/.zsh/completions ]] && fpath=($HOME/.zsh/completions $fpath)
+
+autoload -Uz compinit
+# compinit consults compaudit and y/n-PROMPTS when it finds insecure fpath
+# dirs — owned by neither root nor $USER; some CI runner images ship
+# exactly that. On a tty that is a fine, deliberate question; with no tty
+# (CI, -c shells, scripted ssh) the prompt cannot be answered and compinit
+# aborts silently: no completions, no dump file, no error shown. Keep the
+# audit for interactive shells, skip it where it can only break things.
+if [[ -t 0 ]]; then
+  compinit -d "$HOME/.zcompdump"
+else
+  compinit -d "$HOME/.zcompdump" -u
+fi
+zmodload zsh/complist
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*:descriptions' format '%F{8}%d%f'
+
+# --- Keybindings ------------------------------------------------------------
+bindkey -e   # emacs mode; ctrl-a/ctrl-e/ctrl-k match macOS text fields
+
+# Up/Down search history using what has already been typed
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search
+
+# Option+Left / Option+Right word jumping works in Ghostty out of the box,
+# and iTerm2/Terminal.app send compatible sequences; emacs mode binds
+# ESC-b / ESC-f automatically. No macos-option-as-alt setting is needed.
+
+# Option+forward-delete (fn+Delete) kills the NEXT word, matching pi's
+# alt+delete. Ghostty encodes the modifier as a CSI parameter (esc [ 3 ;
+# 3 ~); Esc-prefix terminals send esc esc [ 3 ~ instead. Plain
+# forward-delete -- which stock emacs mode leaves unbound on this
+# system -- deletes one character.
+bindkey '^[[3;3~' kill-word
+bindkey '^[^[[3~' kill-word
+bindkey '^[[3~' delete-char
+
+# --- Shell integrations ------------------------------------------------------
+# The three quality-of-life pieces, each guarded by file existence so a
+# machine without the formula (CI, a fresh install mid-setup) stays quiet
+# -- same idea as the fastfetch guard below. Both blocks below source
+# AFTER compinit, which fzf's completion.zsh expects; the third,
+# syntax highlighting, is sourced at the very end of this file.
+# HOMEBREW_PREFIX is exported by `brew shellenv` (top of this file for
+# non-login shells, ~/.zprofile for login ones); probe `brew --prefix`
+# as a fallback for shells where neither ran -- it answers the Apple
+# Silicon (/opt/homebrew) and Intel (/usr/local) prefixes alike.
+if [[ -z ${HOMEBREW_PREFIX:-} ]] && command -v brew >/dev/null 2>&1; then
+  HOMEBREW_PREFIX="$(command brew --prefix)"
+fi
+
+# fzf: fuzzy Ctrl-R (history), Ctrl-T (files into the command line),
+# Alt-C (directories). fzf replaces the Ctrl-R widget only -- the
+# up/down beginning-search binds above are different keys; both survive.
+[[ -r $HOMEBREW_PREFIX/opt/fzf/shell/key-bindings.zsh ]] \
+  && source $HOMEBREW_PREFIX/opt/fzf/shell/key-bindings.zsh
+[[ -r $HOMEBREW_PREFIX/opt/fzf/shell/completion.zsh ]] \
+  && source $HOMEBREW_PREFIX/opt/fzf/shell/completion.zsh
+
+# zsh-autosuggestions: fish-style ghost text from history. Indexed color
+# 8 -- ghost text follows the terminal palette like ps1.zsh, never a hex
+# (the color-system rule). Suggestions read the in-memory history, so
+# SHARE_HISTORY makes other terminals' commands suggestable live; the
+# one-file history design needs no changes.
+if [[ -r $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+  ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+  source $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+  # Suggestion shortcuts, everything else stock. In Ghostty the
+  # ctrl-modified Enters arrive in the modifyOtherKeys CSI form
+  # (esc[27;N;13~, N = 1 + ctrl 4 + alt 2) -- legacy bytes cannot express
+  # ctrl on enter -- and OUTSIDE Ghostty ctrl+enter is byte-identical to
+  # plain enter, so these chords are Ghostty-scoped by nature: ctrl+enter
+  # runs the suggestion as-is, ctrl+option+enter accepts it without
+  # running. The csi-u twins (esc[13;5u / esc[13;7u) cover tmux, whose
+  # extended-keys csi-u forwarding re-encodes the chords for panes.
+  # Everything else keeps its stock behavior -- including the unbound
+  # shift variants (esc[27;2;13~ / esc[27;4;13~), which in Ghostty
+  # self-insert literal digits if pressed; an accepted trade, do not
+  # bind them without revisiting the "everything else stock" call. The
+  # replaced bytes were all unbound stock, nothing displaced. Inside
+  # this guard because the plugin's widgets don't exist without the
+  # formula.
+  #
+  # ZSH_AUTOSUGGEST_IGNORE_WIDGETS is load-bearing for run-suggestion:
+  # the plugin's deferred rebinder (at the first prompt) wraps every user
+  # widget in its "modify" action, which clears POSTDISPLAY before the
+  # widget body runs -- without the exemption the guard below would
+  # never see a suggestion. It must also stay BELOW the source line:
+  # the plugin installs its default ignore list only when the variable
+  # is unset, so hoisting this line above the source would silently drop
+  # those defaults. autosuggest-accept needs no wrapper: it is the
+  # plugin's own widget and already no-ops with no suggestion or a
+  # mid-line cursor.
+  ZSH_AUTOSUGGEST_IGNORE_WIDGETS+='run-suggestion'
+  run-suggestion() {
+    # Execute only a FULL suggestion with the cursor at the end; every
+    # other state is a no-op -- never run a half-typed line.
+    if [[ -n $POSTDISPLAY && $CURSOR -eq $#BUFFER ]]; then
+      zle autosuggest-execute
+    fi
+  }
+  zle -N run-suggestion
+  bindkey '^[[27;5;13~' run-suggestion       # ctrl+enter: accept and run
+  bindkey '^[[13;5u' run-suggestion          # same, via tmux csi-u forwarding
+  bindkey '^[[27;7;13~' autosuggest-accept   # ctrl+option+enter: accept only
+  bindkey '^[[13;7u' autosuggest-accept      # same, via tmux csi-u forwarding
+fi
+
+# --- Aliases ----------------------------------------------------------------
+# Colorized ls: probe instead of assuming, so a GNU ls (coreutils) shadowing
+# the stock BSD one still works -- they disagree on the flag (-G vs
+# --color=auto; recent macOS ls happens to accept both).
+if ls --color=auto . >/dev/null 2>&1; then
+  _ls_color='--color=auto'
+else
+  _ls_color='-G'
+fi
+alias l="ls $_ls_color"
+alias ls="ls $_ls_color"
+alias ll="ls -lh $_ls_color"
+alias la="ls -lhA $_ls_color"
+unset _ls_color
+alias grep='grep --color=auto'
+
+# --- Clipboard --------------------------------------------------------------
+# clipcopy / clippaste -- the oh-my-zsh clipboard commands, reimplemented
+# for this repo's one platform instead of sourced from omz (whose darwin
+# branch is `cat "${1:-/dev/stdin}" | pbcopy`): macOS ships pbcopy/
+# pbpaste with the OS, so omz's OSTYPE ladder collapses to nothing and
+# the whole thing is about 30 lines we own. Contract:
+#   <command> | clipcopy       copy piped stdin
+#   clipcopy <file>            copy one file's contents
+#   clippaste                  print the clipboard (redirect to save it)
+# Deliberate deltas from omz: bare clipcopy with neither a pipe nor a
+# file is a usage error, never a silent copy -- stdin is read only when
+# it is genuinely a pipe (-p /dev/stdin), so </dev/null, a redirected
+# `while read` loop, or any other redirect cannot quietly blank the
+# clipboard or drain the loop ("clipcopy < f" is not a form; name the
+# file). Bad paths die at the shell with a clean message instead of
+# inside pbcopy: a directory is refused (raw `pbcopy < dir` aborts with
+# an ObjC stack trace), an unreadable path is named, more than one file
+# argument is an error. As with omz, an explicit file argument wins when
+# a pipe and a file both arrive. They are interactive-shell functions:
+# every terminal and interactive SSH session into the Mac has them (a
+# scripted `ssh host clipcopy` runs a shell that sources no .zshrc --
+# use pbcopy there). They read and write the Mac's own pasteboard; the
+# other direction (onto the VIEWING device's clipboard over SSH) stays
+# tmux's OSC 52 copy-mode job (docs/tmux.md).
+clipcopy() {
+  emulate -L zsh
+  local usage="usage: <command> | clipcopy  |  clipcopy <file>"
+  case $1 in
+    -h|--help) print -ru2 -- "$usage"; return 0 ;;
+  esac
+  if (( $# > 1 )); then
+    print -ru2 -- "clipcopy: one file at a time"
+    print -ru2 -- "$usage"
+    return 1
+  fi
+  local file=$1
+  if [[ -n $file ]]; then
+    if [[ -d $file ]]; then
+      print -ru2 -- "clipcopy: is a directory: $file"
+      return 1
+    elif [[ ! -r $file ]]; then
+      print -ru2 -- "clipcopy: not readable: $file"
+      return 1
+    fi
+    pbcopy < "$file"
+  elif [[ -p /dev/stdin ]]; then
+    pbcopy
+  else
+    print -ru2 -- "$usage"
+    return 1
+  fi
+}
+
+clippaste() {
+  pbpaste
+}
+
+# --- pi ---------------------------------------------------------------------
+# Allow copy and paste in remote Herdr sessions via OSC 52.
+export PI_CLIPBOARD_OSC52=1
+
+pi() {
+  emulate -L zsh
+  # The Brewfile installs pi from Homebrew, so anything that would touch
+  # the pi binary itself must not write into a brew-owned keg. Require an
+  # EXPLICIT package or model-catalog target rather than inferring safety
+  # from the absence of prohibited flags: pi's grammar (0.85.x) resolves
+  # bare `update`, `self`/`pi` positionals, and targetless runs -- trust
+  # flags included, in any spelling (`-a`, `-na`, `--approve`,
+  # `--no-approve`), plus empty positionals -- to self- or combined
+  # updates. So every argument must be a whitelisted target or flag
+  # (--extensions, --models, --extension with a spec value, an
+  # npm:/git:/path spec) and at least one target must be present; any
+  # unlisted flag, short or long, refuses with the brew path.
+  if [[ ${1:-} == update ]]; then
+    local -i __pi_update_pkg=0 __pi_ext_value=0
+    local u
+    for u in "${@:2}"; do
+      if (( __pi_ext_value )); then
+        __pi_ext_value=0
+        # --extension's value: a non-empty, non-flag package spec
+        if [[ -n $u && $u != -* && $u != self && $u != pi ]]; then
+          __pi_update_pkg=1
+          continue
+        fi
+        __pi_update_pkg=0
+        break
+      fi
+      case "$u" in
+        --extensions|--models) __pi_update_pkg=1 ;;
+        --extension)           __pi_ext_value=1 ;;
+        -*)                    __pi_update_pkg=0; break ;;  # any unlisted flag
+        self|pi|"")             __pi_update_pkg=0; break ;;  # aliases, empty
+        *)                     __pi_update_pkg=1 ;;         # package spec
+      esac
+    done
+    (( __pi_ext_value )) && __pi_update_pkg=0  # dangling --extension
+    if (( ! __pi_update_pkg )); then
+      print -u2 "pi: installed via Homebrew -- upgrade pi itself with: brew upgrade pi-coding-agent (packages: pi update --extensions)"
+      return 1
+    fi
+  fi
+  command pi "$@"
+}
+
+# --- Secrets ----------------------------------------------------------------
+# API keys and tokens (GitHub, Anthropic, ...) live in ~/.zsh/secrets.zsh —
+# outside this repo on purpose; see .chezmoiignore. Optional file: machines
+# with no secrets just skip this.
+[[ -r $HOME/.zsh/secrets.zsh ]] && source $HOME/.zsh/secrets.zsh
+
+# --- Prompt -----------------------------------------------------------------
+source "$HOME/.config/zsh/ps1.zsh"
+
+# --- Greeting ---------------------------------------------------------------
+# Banner on new interactive shells. No p10k-style instant prompt exists
+# anymore, so console output here is not captured or discarded.
+if [[ -o interactive ]] && command -v fastfetch >/dev/null; then
+  fastfetch
+fi
+
+# --- Syntax highlighting -----------------------------------------------------
+# LAST on purpose and must stay that way: zsh-syntax-highlighting wraps
+# ZLE widgets at load time, so every other widget binding above (the
+# up/down history search, fzf's Ctrl-R) has to exist first or it wraps a
+# stale copy. Invalid commands color red before Enter, valid ones green.
+[[ -r $HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] \
+  && source $HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

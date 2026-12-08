@@ -1,9 +1,4 @@
-# settings.toml -- the only file you edit: how everything looks, plus the
-# one behavior knob (the tmux wrapper).
-#
-# FOUR SETTINGS, no hex, no per-app themes:
-#
-# APPEARANCE
+# settings.toml -- three appearance settings, no hex or per-app themes:
 #   theme        "system" -- follow the OS light/dark appearance, live
 #                (the default; flips mid-day when the OS does)
 #                "light"  -- light everywhere, always
@@ -11,17 +6,6 @@
 #   light_theme  a theme name -- browse the gallery in the README of
 #   dark_theme   https://github.com/mbadolato/iTerm2-Color-Schemes (the
 #                names are the mirror's file names in themes/)
-#
-# BEHAVIOR
-#   tmux_wrap    "on"  -- every new pi conversation gets its own detachable
-#                tmux session (the default; detach Ctrl-b d, rejoin from
-#                any device with `tmux attach -t <name>`)
-#                "off" -- pi runs bare: no sessions, nothing to reattach
-#                from the phone (`pi -c` still resumes a conversation from
-#                any machine). The env override still wins per machine:
-#                PI_TMUX_WRAP=never for one shell, =force to wrap for one
-#                run despite the setting. A nonempty HC_TERMINAL_ID still
-#                runs pi bare: core owns persistence, and tmux blocks status.
 #
 # These themed surfaces render from the two theme names:
 #   Ghostty        the theme itself (light:/dark: pair when theme=system)
@@ -46,7 +30,3 @@
 theme = "system"
 light_theme = "Paper Crane"
 dark_theme = "Paper Crane: Midnight Ink"
-
-# pi conversations in tmux? on = detachable sessions (the feature), off =
-# bare pi. Rendered into ~/.zshrc at apply time; see the header above.
-tmux_wrap = "on"

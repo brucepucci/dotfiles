@@ -14,40 +14,20 @@ splits, and tabs; tmux only makes sessions detachable. No prefix remap, no
 plugin ecosystem, no status-line theming. Shells inside tmux are just more
 zsh reading the same `~/.zshrc` — same history, same prompt.
 
-## pi wraps itself (outside herdr)
+## Start a detachable session
 
-You do not run tmux for pi. Typing `pi` in a project directory — from a
-plain terminal tab — starts a **new** conversation, wrapped in its own
-named tmux session (the wrapper is in `~/.zshrc` — details in
-[pi.md](pi.md)):
+Start tmux before running Pi, ttt, or a dev server:
 
 ```bash
 cd code/chezmoi
-pi                   # -> "pi: tmux session \"chezmoi\" (detach Ctrl-b d; rejoin: tmux attach -t chezmoi)"
-# ... work; detach with Ctrl-b d, or just close the terminal
-tmux a -t chezmoi    # rejoin from ANY terminal: desk, laptop, phone over SSH
+tmux new -s chezmoi
+pi                   # run inside the new tmux shell
+# Detach with Ctrl-b d, then rejoin from a shell on the same Mac:
+tmux a -t chezmoi
 ```
 
-> **Inside [Herdr](herdr.md) this does not apply:** the desktop/core
-> terminal marker (`HC_TERMINAL_ID`, nonempty) bypasses wrapping even under
-> `PI_TMUX_WRAP=force`. Core owns those terminals; tmux blocks Pi's native
-> agent-status handshake and reports. Everything below is the outside-app
-> terminal path. For remote core terminals, use `hc attach <terminal-id>`
-> from a shell on the Mac; the desktop app is not an SSH TUI.
-
-- **Naming**: the project directory's basename; a collision mints a
-  numbered sibling (`chezmoi-2`, `chezmoi-3`, …); `pi -n "auth refactor"`
-  names the session `auth-refactor` and pi's own session display name. An
-  explicitly named topic that is already live is refused with the rejoin
-  command — nothing is silently renamed.
-- **Lifecycle**: the session dies when pi exits, so `tmux ls` lists
-  exactly the live conversations. No junk drawer.
-- **Rejoining is always explicit** — `pi` never attaches to anything, so
-  it can never drop you into a stale session by surprise.
-
-For anything that isn't pi — ttt, a dev server, plain shells — wrap by
-hand, same survival properties: `tmux new -s work`, work, `Ctrl-b d`,
-later `tmux attach -t work`.
+Inside [Herdr](herdr.md), run Pi directly instead. Core keeps the terminal
+alive, and tmux blocks Pi's native status reports to the Agents panel.
 
 ## The managed config, setting by setting
 
@@ -66,11 +46,10 @@ command key. Two presses, not a chord.
 
 | Action | Keys / command |
 |---|---|
-| New pi conversation (auto-wrapped, named) | `pi` (in the project dir) |
-| Named topic conversation | `pi -n "auth refactor"` |
+| New named session | `tmux new -s <name>` |
 | Detach | `Ctrl-b` `d` |
-| Rejoin — lands straight inside the running pi | `tmux a -t <name>` |
-| List live conversations | `tmux ls` |
+| Rejoin a session | `tmux a -t <name>` |
+| List sessions | `tmux ls` |
 | Scroll / copy mode | mouse wheel, or `Ctrl-b` `[` (exit: `q`) |
 | Take over from another client | `tmux attach -d -t <name>` |
 | New window — useful on the phone, where there's no second Ghostty tab | `Ctrl-b` `c` (next `n`, prev `p`) |
@@ -89,10 +68,8 @@ SSH-facing in this repo follows from that:
 - **The prompt and pi render in indexed colors** precisely so they look
   right on whatever terminal the *client* runs — see
   [theming.md](theming.md#the-ssh-rule-indexed-colors-not-hexes).
-- **The pi wrapper probes the viewing terminal for light/dark before
-  creating the session**, because pi's own detection can't see through the
-  tmux layer — without it, every SSH'd conversation silently rendered the
-  dark theme.
+- **Pi's auto-detection can fall back to dark inside tmux.** To pick the
+  light theme for a session, use `pi --use-theme dotfiles-light`.
 
 **On the Mac (one-time):**
 
@@ -142,7 +119,7 @@ provides it). Not in the Brewfile; install server-side if you want it.
 |---|---|
 | SSH times out | The Mac is asleep. Wake it (Tailscale + Wake-on-LAN) or `caffeinate -dims` next time. |
 | Session shrunk into a corner | A later client set the size for everyone. `tmux attach -d -t <name>` from the device that should be full-size. |
-| `no server running on /tmp/tmux-...` | No sessions — rebooted or killed. `pi` starts a new wrapped conversation; `pi -c` reloads the last one. |
-| Closed Ghostty mid-pi-run — lost? | No. Only `kill-session`, a reboot, or killing the process ends a detached session. |
+| `no server running on /tmp/tmux-...` | No sessions. Start one with `tmux new -s <name>`; use `pi -c` to resume the last saved conversation. |
+| Closed Ghostty mid-pi-run — lost? | If you started Pi inside tmux, reattach to it. Otherwise, resume the saved conversation with `pi -c`. |
 | pi fails auth after rotating keys in `~/.zsh/secrets.zsh` | Panes inherit the tmux **server's** environment, snapshotted at server start. `tmux kill-server` (ends live conversations), then start fresh. |
 | `Shift+Enter` submits instead of newline (phone) | That client doesn't speak extended keys. Blink/Termius do. |

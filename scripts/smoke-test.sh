@@ -34,24 +34,11 @@
 #      keys (Shift+Enter survives the tmux layer), OSC 52 clipboard,
 #      truecolor passthrough, mouse-wheel copy-mode scrollback, status-bar
 #      window separator — file-shape only; no tmux binary needed
-#  12. the pi wrapper: `pi` always CREATES a session (never attaches —
-#      rejoining is manual `tmux attach`), names it after the project dir
-#      (-2/-3 on collision) or the sanitized -n topic, passes
-#      --use-theme dotfiles-{light,dark} decided from the VIEWING terminal
-#      (pi cannot ask through the tmux layer; non-tty runs fall back dark),
-#      keeps tmux wrapping for a user-supplied --use-theme (only the
-#      injection is suppressed), and falls through to plain pi inside
-#      tmux / inside Herdr (HC_TERMINAL_ID: core owns persistence) /
-#      without the binary / from $HOME / for one-shot -p runs — exercised
-#      with fake tmux+pi shims, including desktop/core under force-wrap
-#  12b. desktop Herdr: app cask + resolver-generated palettes; system/light/
+#  12. pi runs directly with unchanged arguments, even with the retired
+#      force-wrap override set; the Homebrew self-update guard still runs
+#  13. desktop Herdr: app cask + resolver-generated palettes; system/light/
 #      dark appearance, sparse/custom theme regeneration, legacy retirement,
 #      runtime preservation and import boundaries (no app/core needed)
-#  13. the tmux_wrap setting: "on" (the committed value) renders no env
-#      default and leaves PI_TMUX_WRAP unset; "off" renders
-#      : ${PI_TMUX_WRAP:=never} into ~/.zshrc (second apply against a
-#      flipped settings file via DOTFILES_SETTINGS_FILE, the same override
-#      pattern as the themes dir); an invalid value fails the resolver
 #  14. the shell integrations' shape: fzf + autosuggestions + syntax
 #      highlighting blocks render after compinit, ghost text uses indexed
 #      color 8 (no hex), and zsh-syntax-highlighting is the LAST source in
@@ -59,14 +46,8 @@
 #  15. sparse custom themes: a palette slot the theme never set defaults
 #      to the background -- pi must emit the role's hex, not ride the slot
 #      index (which could show an unrelated color in the viewing terminal)
-#  16. a pinned theme mode (theme = "dark"): PI_THEME_PINNED renders into
-#      ~/.zshrc, pi's settings.json carries the single theme, and the
-#      wrapper wraps WITHOUT --use-theme (the flag beats settings.json
-#      and would silently override the pin)
-#  17. the theme probe itself, on a real pty: the 997;1/2 mapping, the
-#      gamma-corrected luminance threshold (mid-tones classify opposite
-#      to a naive average), every OSC 11 reply shape pi's parser accepts,
-#      typeahead preservation, and the silent-terminal dark fallback
+#  16. pinned dark mode: Pi gets the single theme, Herdr pins its appearance,
+#      and ~/.zshrc stays identical
 #  18. the suggestion keys: ctrl+enter runs the suggestion as-is,
 #      ctrl+option+enter accepts without running (ghostty's
 #      modifyOtherKeys csi bytes, plus csi-u twins for tmux
@@ -897,135 +878,31 @@ blanks="$(grep -c '^$' "$WORK/prompt-visual")"
 (( blanks == 2 )) || die "want exactly 2 blank lines (one per command, none after clear), got $blanks: $out"
 ok "2 commands -> 2 blank lines; clear and empty prompts add none"
 
-step "pi wrapper: new sessions only, named after the project or topic"
-# The wrapper in .zshrc: `pi` always starts a NEW tmux session wrapped
-# around a new pi conversation -- rejoining is explicit `tmux attach -t`,
-# which lands straight inside the running pi. Fake tmux/pi shims stand in
-# for the real binaries; PI_TMUX_WRAP=force substitutes for the tty this
-# harness cannot provide (that one branch runs for real in manual use;
-# the probe itself gets a real pty in its own step below). Non-tty runs
-# fall back dark, so every wrapped case here expects dotfiles-dark.
-wbin="$WORK/wbin"; mkdir -p "$wbin"
-SESS="$WORK/wrap-sessions"; TLOG="$WORK/wrap-tmux.log"; PLOG="$WORK/wrap-pi.log"
-: > "$SESS"; : > "$TLOG"; : > "$PLOG"
-cat > "$wbin/tmux" <<SH
-#!/usr/bin/env bash
-# fake tmux: has-session/list-sessions read \$FAKE_SESS (one name/line);
-# new-session records its argv in \$FAKE_LOG and mints the name.
-case "\$1" in
-  has-session)   grep -qxF "\${3#=}" "\$FAKE_SESS" && exit 0; exit 1 ;;
-  list-sessions) cat "\$FAKE_SESS" ;;
-  new-session)
-    printf '%s\n' "\$*" >> "\$FAKE_LOG"
-    while [[ \$# -gt 0 ]]; do
-      [[ \$1 == -s ]] && printf '%s\n' "\$2" >> "\$FAKE_SESS"
-      shift
-    done ;;
-esac
-SH
-cat > "$wbin/pi" <<SH
+step "pi launches directly and protects the Homebrew binary"
+wbin="$WORK/pi-bin"; proj="$WORK/demoproj"; mkdir -p "$wbin" "$proj"
+TLOG="$WORK/pi-tmux.log"; PLOG="$WORK/pi-args.log"
+cat > "$wbin/tmux" <<'SH'
 #!/bin/sh
-echo "pi \$*" >> "\$FAKE_PI"
+: > "$FAKE_TMUX"
+exit 99
+SH
+cat > "$wbin/pi" <<'SH'
+#!/bin/sh
+printf '<%s>\n' "$@" >> "$FAKE_PI"
 SH
 chmod +x "$wbin/tmux" "$wbin/pi"
-wrap_zsh() {  # $1 = cwd, $2 = pi args, $3 = optional retired TUI marker
+run_pi() {
   env -i HOME="$NEWHOME" TERM=xterm-256color SHELL=/bin/zsh \
-      PATH="$wbin:/usr/bin:/bin" FAKE_SESS="$SESS" FAKE_LOG="$TLOG" \
-      FAKE_PI="$PLOG" PI_TMUX_WRAP=force HC_TERMINAL_ID= HERDR_ENV="${3:-}" \
-      /bin/zsh -l -i -c "PATH=\"$wbin:/usr/bin:/bin\"; cd '$1' && pi $2" 2>&1
+      PATH="$wbin:/usr/bin:/bin" FAKE_TMUX="$TLOG" FAKE_PI="$PLOG" PI_TMUX_WRAP=force \
+      /bin/zsh -l -i -c "PATH='$wbin:/usr/bin:/bin'; cd '$proj' && pi $1" 2>&1
 }
-proj="$WORK/demoproj"; mkdir -p "$proj"
-# 1. topic-named session, args passed through, hint printed
-rc=0; out="$(wrap_zsh "$proj" "-n 'Auth Refactor'")" \
-  || { rc=$?; die "case-1 inner zsh exited $rc -- output: $out"; }
-grep -qF 'new-session -s auth-refactor command pi --use-theme dotfiles-dark -n Auth\ Refactor' "$TLOG" \
-  || die "topic naming/passthrough wrong: $(tail -1 "$TLOG")"
-grep -qxF auth-refactor "$SESS" || die "topic session not minted"
-[[ "$(cat "$PLOG")" == "" ]] || die "fake pi must not run at wrapper time"
-[[ "$out" == *'detach Ctrl-b d'* ]] || die "creation hint missing: $out"
-# 2. default name from the project dir; numbered siblings on collision
-: > "$TLOG"; printf 'demoproj\ndemoproj-2\n' > "$SESS"
-rc=0; out2="$(wrap_zsh "$proj" "")" \
-  || { rc=$?; die "case-2 inner zsh exited $rc -- output: $out2"; }
-grep -qF 'new-session -s demoproj-3 command pi --use-theme dotfiles-dark' "$TLOG" \
-  || die "collision numbering wrong: $(tail -1 "$TLOG")"
-# 3. an explicitly taken topic refuses -- nothing silently renamed
-: > "$TLOG"; printf 'auth-refactor\n' > "$SESS"
-rc=0; out="$(wrap_zsh "$proj" '-n auth-refactor')" || rc=$?
-(( rc != 0 )) || die "taken topic should exit nonzero"
-[[ ! -s "$TLOG" ]] || die "taken topic must not create a session"
-[[ "$out" == *'tmux attach -t auth-refactor'* ]] || die "rejoin hint missing: $out"
-# 3b. a user-supplied --use-theme is an interactive-run flag: the session
-# still wraps (it is not one-shot like -p/--help), but the wrapper must
-# not stack its own detected theme on top of the user's choice
-: > "$TLOG"; printf 'demoproj\n' > "$SESS"
-rc=0; out="$(wrap_zsh "$proj" '--use-theme my-theme')" \
-  || { rc=$?; die "case-3b inner zsh exited $rc -- output: $out"; }
-grep -qF 'new-session -s demoproj-2 command pi --use-theme my-theme' "$TLOG" \
-  || die "user --use-theme must wrap exactly as given: $(tail -1 "$TLOG")"
-grep -qF 'dotfiles-' "$TLOG" \
-  && die "user --use-theme must suppress the detected theme injection"
-# The retired TUI marker no longer bypasses wrapping.
-: > "$TLOG"; : > "$SESS"; : > "$PLOG"
-wrap_zsh "$proj" "" 1 >/dev/null \
-  || die "retired HERDR_ENV marker wrapper run failed"
-grep -qF 'new-session -s demoproj command pi --use-theme dotfiles-dark' "$TLOG" \
-  || die "retired HERDR_ENV marker must not bypass wrapping"
-[[ ! -s "$PLOG" ]] || die "retired TUI marker unexpectedly ran bare pi"
-# 4. guards: all fall through to plain pi, never touching tmux
-guard_plain() {  # $1 = extra env, $2 = pi args
-  : > "$TLOG"; : > "$PLOG"
-  env -i HOME="$NEWHOME" TERM=xterm-256color SHELL=/bin/zsh \
-      PATH="$wbin:/usr/bin:/bin" FAKE_SESS="$SESS" FAKE_LOG="$TLOG" \
-      FAKE_PI="$PLOG" PI_TMUX_WRAP=force $1 \
-      /bin/zsh -l -i -c "PATH=\"$wbin:/usr/bin:/bin\"; cd '$proj' && pi $2" \
-      >/dev/null 2>&1
-  [[ -s "$PLOG" ]] || die "guard($1 $2): pi never ran"
-  [[ ! -s "$TLOG" ]] || die "guard($1 $2): wrapper must not touch tmux"
-}
-guard_plain "TMUX=yes" ""
-guard_plain "HC_TERMINAL_ID=t1" ""  # desktop/core: same persistence + visibility
-guard_plain "HC_TERMINAL_ID=t1" "-n 'Desktop Session' --use-theme my-theme"
-[[ "$(cat "$PLOG")" == 'pi -n Desktop Session --use-theme my-theme' ]] \
-  || die "desktop/core guard must preserve pi arguments without injecting a theme"
-guard_plain "" "-p 'quick one'"
-guard_plain "" "--mode json 'hello'"
-guard_plain "" "--help"
-guard_plain "" "list"
-guard_plain "PI_TMUX_WRAP=never" ""
-# from $HOME: plain pi even with everything else in place. HOME is
-# normalized to its physical path first: mktemp yields /var/folders/...
-# but cd resolves /var -> /private/var, and the guard compares strings.
-homep=$(cd "$NEWHOME" && /bin/pwd -P)
-: > "$TLOG"; : > "$PLOG"
-env -i HOME="$homep" TERM=xterm-256color SHELL=/bin/zsh \
-    PATH="$wbin:/usr/bin:/bin" FAKE_SESS="$SESS" FAKE_LOG="$TLOG" \
-    FAKE_PI="$PLOG" PI_TMUX_WRAP=force \
-    /bin/zsh -l -i -c "PATH=\"$wbin:/usr/bin:/bin\"; cd '$homep' && pi" \
-    >/dev/null 2>&1
-[[ -s "$PLOG" && ! -s "$TLOG" ]] || die "from \$HOME pi must run plain"
-# no tmux binary on PATH: plain pi, no crash. The payload PATH drops
-# /usr/bin entirely -- CI runner images may SHIP tmux there, which would
-# turn this case into a real (failing) attach; nothing in the payload
-# needs coreutils, so the shim dir alone is enough.
-nobin="$WORK/nobin"; mkdir -p "$nobin"
-cp "$wbin/pi" "$nobin/pi"; : > "$PLOG"
-env -i HOME="$NEWHOME" TERM=xterm-256color SHELL=/bin/zsh \
-    PATH="$nobin:/usr/bin:/bin" FAKE_PI="$PLOG" PI_TMUX_WRAP=force \
-    /bin/zsh -l -i -c "PATH='$nobin'; cd '$proj' && pi" \
-    >/dev/null 2>&1 || true
-[[ -s "$PLOG" ]] || die "without tmux the wrapper must fall through to pi"
-# 5. `pi update` triage, classified by pi's target grammar: the wrapper
-# requires an EXPLICIT package or model-catalog target and refuses
-# everything else -- bare update, self/pi aliases (including behind
-# --extensions), --self/--force/--all, targetless trust flags in any
-# spelling (-a/-na/--approve/--no-approve), empty positionals, and any
-# unlisted flag, short or long (default-deny) -- with the brew path. The
-# fake pi must never run for refused forms; explicit targets fall
-# through to plain pi -- verbatim, and never as a tmux session, under
-# force-wrap and PI_TMUX_WRAP=never alike.
-: > "$TLOG"; : > "$PLOG"
-rc=0; out="$(wrap_zsh "$proj" "update")" || rc=$?
+out="$(run_pi "-n 'Auth Refactor'")" || die "direct pi launch failed: $out"
+[[ "$(cat "$PLOG")" == $'<-n>\n<Auth Refactor>' ]] \
+  || die "pi must forward the topic unchanged without adding theme flags"
+
+# Explicit package/model targets pass through; binary updates are refused.
+: > "$PLOG"
+rc=0; out="$(run_pi update)" || rc=$?
 (( rc != 0 )) || die "bare pi update must be refused"
 [[ "$out" == *'brew upgrade pi-coding-agent'* ]] \
   || die "update refusal must name the brew path: $out"
@@ -1035,34 +912,20 @@ for u in "--self" "--force" "--all" "--approve" "--no-approve" \
          "--approve npm:@x/y" \
          "-a" "-na" "''" "-x" "--extension self" "--extension"; do
   : > "$PLOG"
-  wrap_zsh "$proj" "update $u" >/dev/null 2>&1 \
+  run_pi "update $u" >/dev/null \
     && die "pi update $u must be refused"
   [[ ! -s "$PLOG" ]] || die "pi update $u must not run pi"
 done
 for u in "--extensions" "--models" "npm:@gotgenes/pi-permission-system" \
          "--extension npm:@foo/bar"; do
-  : > "$TLOG"; : > "$PLOG"
-  wrap_zsh "$proj" "update $u" >/dev/null 2>&1 \
+  : > "$PLOG"
+  run_pi "update $u" >/dev/null \
     || die "package-only pi update $u must pass through"
-  grep -qxF "pi update $u" "$PLOG" \
+  [[ "$(cat "$PLOG")" == "$(printf '<%s>\n' update $u)" ]] \
     || die "pi update $u must reach pi verbatim: $(cat "$PLOG")"
-  [[ ! -s "$TLOG" ]] || die "pi update $u must not spawn a tmux session"
 done
-guard_plain "PI_TMUX_WRAP=never" "update --extensions"
-# refusal must not depend on the wrap mode: under PI_TMUX_WRAP=never the
-# triage still fires (it precedes the wrap check entirely)
-: > "$TLOG"; : > "$PLOG"
-out="$(env -i HOME="$NEWHOME" TERM=xterm-256color SHELL=/bin/zsh \
-    PATH="$wbin:/usr/bin:/bin" FAKE_SESS="$SESS" FAKE_LOG="$TLOG" \
-    FAKE_PI="$PLOG" PI_TMUX_WRAP=never \
-    /bin/zsh -l -i -c "PATH=\"$wbin:/usr/bin:/bin\"; cd '$proj' && pi update -a" 2>&1)" \
-  && die "pi update -a must be refused under PI_TMUX_WRAP=never"
-[[ "$out" == *'brew upgrade pi-coding-agent'* ]] \
-  || die "never-mode refusal must name the brew path: $out"
-[[ ! -s "$PLOG" ]] || die "never-mode refusal must not run pi"
-[[ ! -s "$TLOG" ]] || die "never-mode refusal must not touch tmux"
-ok "creates named sessions, never attaches; guards fall through to plain pi;
-    pi update triaged: keg-touching refused, package-only passes through"
+[[ ! -e "$TLOG" ]] || die "pi must not invoke tmux"
+ok "direct launch preserves arguments; binary updates refused, targeted updates pass"
 
 step "Herdr desktop: palettes, word-editing keys, migration boundaries"
 [[ ! -e "$NEWHOME/.config/herdr/config.toml" ]] || die "legacy TUI config installed"
@@ -1075,45 +938,7 @@ python3 "$SOURCE/scripts/test-herdr-setup.py" "$NEWHOME" \
 ok "desktop cask + shared palettes/system/pins; word keys match Pi;
     upgrade preserves unrelated keys/runtime data; imports exclude app/core state"
 
-step "tmux_wrap setting: on leaves the env alone, off defaults it to never"
-# settings.toml (repo root) carries tmux_wrap = on|off. The committed value
-# is "on": the applied ~/.zshrc carries no default and PI_TMUX_WRAP stays
-# unset in interactive shells. "off" renders : ${PI_TMUX_WRAP:=never} into
-# ~/.zshrc -- proven with a second apply against a settings file flipped to
-# off (the resolver reads DOTFILES_SETTINGS_FILE, same override pattern as
-# DOTFILES_THEMES).
-[[ "$(python3 "$SOURCE/scripts/theme.py" --setting tmux_wrap)" == on ]] \
-  || die "resolver: committed tmux_wrap must read 'on'"
-grep -qF ': ${PI_TMUX_WRAP:=never}' "$NEWHOME/.zshrc" \
-  && die "tmux_wrap=on must not render a PI_TMUX_WRAP default into ~/.zshrc"
-fresh_zsh '[[ -z ${PI_TMUX_WRAP:-} ]]' >/dev/null \
-  || die "tmux_wrap=on: PI_TMUX_WRAP must stay unset in interactive shells"
-offsettings="$WORK/settings-off.toml"
-sed 's/^tmux_wrap = "on"/tmux_wrap = "off"/' "$SOURCE/settings.toml" > "$offsettings"
-offhome="$WORK/home-off"; mkdir -p "$offhome/gh"
-cp -R "$NEWHOME/gh/skills" "$offhome/gh/skills"
-DOTFILES_SETTINGS_FILE="$offsettings" \
-  chezmoi --source "$SOURCE" --destination "$offhome" apply \
-  || die "tmux_wrap=off: apply failed"
-grep -qF ': ${PI_TMUX_WRAP:=never}' "$offhome/.zshrc" \
-  || die 'tmux_wrap=off must render ": ${PI_TMUX_WRAP:=never}" into ~/.zshrc'
-env -i HOME="$offhome" TERM=xterm-256color PATH="/usr/bin:/bin" \
-    /bin/zsh -l -i -c '[[ ${PI_TMUX_WRAP:-} == never ]]' >/dev/null 2>&1 \
-  || die "tmux_wrap=off: interactive shells must see PI_TMUX_WRAP=never"
-badsettings="$WORK/settings-bad.toml"
-sed 's/^tmux_wrap = "on"/tmux_wrap = "sometimes"/' "$SOURCE/settings.toml" > "$badsettings"
-DOTFILES_SETTINGS_FILE="$badsettings" \
-  python3 "$SOURCE/scripts/theme.py" --setting tmux_wrap >/dev/null 2>&1 \
-  && die "resolver: an invalid tmux_wrap value must fail loudly"
-ok "on leaves the env alone; off defaults it to never; invalid fails apply"
-
-step "pinned theme mode: the wrapper never overrides the pin"
-# theme = "light"|"dark" in settings.toml renders the single theme into
-# pi's settings.json -- and --use-theme beats settings.json, so the
-# wrapper must not inject one. The pin renders PI_THEME_PINNED into
-# ~/.zshrc and the probe is skipped entirely: the pin wins no matter
-# what the viewing terminal reports. (Committed settings stay system,
-# so the main HOME must carry no pin.)
+step "pinned theme mode: app settings only"
 pinnedsettings="$WORK/settings-pinned.toml"
 sed 's/^theme = "system"/theme = "dark"/' "$SOURCE/settings.toml" > "$pinnedsettings"
 pinnedhome="$WORK/home-pinned"; mkdir -p "$pinnedhome/gh"
@@ -1121,8 +946,8 @@ cp -R "$NEWHOME/gh/skills" "$pinnedhome/gh/skills"
 DOTFILES_SETTINGS_FILE="$pinnedsettings" \
   chezmoi --source "$SOURCE" --destination "$pinnedhome" apply \
   || die "theme=dark: apply failed"
-grep -qF 'PI_THEME_PINNED="dark"' "$pinnedhome/.zshrc" \
-  || die 'theme=dark must render PI_THEME_PINNED="dark" into ~/.zshrc'
+cmp -s "$NEWHOME/.zshrc" "$pinnedhome/.zshrc" \
+  || die "theme=dark must not change ~/.zshrc"
 [[ "$(sed -n 's/.*"theme": "\([^"]*\)".*/\1/p' "$pinnedhome/.pi/agent/settings.json")" == "dotfiles-dark" ]] \
   || die "theme=dark: pi settings.json must carry the single dark theme"
 # Herdr pins appearance but always renders the same pair of palette files.
@@ -1133,22 +958,7 @@ for side in light dark; do
     "$pinnedhome/.config/herdr-app/themes/dotfiles-$side.json" \
     || die "theme=dark: Herdr $side palette must not change with the mode"
 done
-grep -qF ': ${PI_TMUX_WRAP:=never}' "$pinnedhome/.zshrc" \
-  && die "tmux_wrap=on must stay silent even when the theme is pinned"
-: > "$TLOG"; : > "$SESS"; : > "$PLOG"
-rc=0; out="$(env -i HOME="$pinnedhome" TERM=xterm-256color SHELL=/bin/zsh \
-      PATH="$wbin:/usr/bin:/bin" FAKE_SESS="$SESS" FAKE_LOG="$TLOG" \
-      FAKE_PI="$PLOG" PI_TMUX_WRAP=force \
-      /bin/zsh -l -i -c "PATH=\"$wbin:/usr/bin:/bin\"; cd '$proj' && pi" 2>&1)" \
-  || { rc=$?; die "pinned wrapper run exited $rc -- output: $out"; }
-grep -qF 'new-session -s demoproj command pi' "$TLOG" \
-  || die "pinned mode must still wrap in tmux: $(tail -1 "$TLOG")"
-grep -qF -- '--use-theme' "$TLOG" \
-  && die "pinned mode must not inject --use-theme (it would beat the pin)"
-! grep -qF 'PI_THEME_PINNED=' "$NEWHOME/.zshrc" \
-  || die "theme=system (committed) must not render a pin into ~/.zshrc"
-ok "pin renders, wraps without --use-theme; system mode stays unpinned;
-    Herdr appearance is pinned with both palettes unchanged"
+ok "Pi gets the single theme; Herdr pins appearance with both palettes unchanged"
 
 step "chezmoi-runbook skill: project-local, linked to the live runbook"
 SKILL="$SOURCE/.agents/skills/chezmoi-runbook/SKILL.md"
@@ -1245,128 +1055,6 @@ done
 [[ -z "$(chezmoi --source "$SOURCE" --destination "$NEWHOME" diff --exclude=scripts)" ]] \
   || die "chezmoi file diff is not empty after extension cleanup"
 ok "retired extension removed; managed and unrelated user extensions preserved"
-
-step "theme probe: reply parsing on a real pty"
-# __pi_theme_side needs a tty, so wrap_zsh above cannot exercise it --
-# and the tty is exactly where its bugs live: the 997;1/2 mapping, the
-# gamma-corrected luminance threshold, the OSC 11 reply formats, and
-# typeahead preservation. Drive the applied ~/.zshrc's own function from
-# a pty (python stdlib), answering its queries the way a terminal would:
-# an inverted mapping, a naive /255 average, a narrow rgb: regex, or an
-# 'n'-terminated read loop each fail a case below.
-if ! python3 -u - "$NEWHOME" <<'PY'
-import os, pty, re, select, signal, sys, time
-signal.alarm(240)
-home = sys.argv[1]
-
-# compinit asks "Ignore insecure directories and continue [y] or abort
-# compinit [n]?" when it finds fpath dirs owned by neither root nor the
-# job's uid — some CI runner images ship exactly that, and this harness is
-# the one place the test tree gets a tty, so the question can actually be
-# asked and would block the shell before the probe ever runs. Answer every
-# occurrence (each is a read -k1, no newline). On real machines the prompt
-# never appears and this is inert.
-COMPINIT_PROMPT = b"[y] or abort compinit [n]"
-
-def run_case(name, dsr_feed, osc_feed, want, want_typed=None, timeout=15):
-    pid, fd = pty.fork()
-    if pid == 0:
-        env = {"HOME": home, "TERM": "xterm-256color",
-               "PATH": "/usr/bin:/bin", "LC_ALL": "C"}
-        os.execve("/bin/zsh", ["/bin/zsh", "-i", "-c",
-                  '__pi_theme_side; print -r -- "RESULT=$REPLY"; '
-                  'print -r -- "TYPED=${__pi_typed}"'], env)
-    buf = b""
-    fed_dsr = fed_osc = False
-    compinit_answers = 0
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        r, _, _ = select.select([fd], [], [], 0.2)
-        if not r:
-            continue
-        try:
-            chunk = os.read(fd, 4096)
-        except OSError:
-            break
-        if not chunk:
-            break
-        buf += chunk
-        # split-safe (matched against everything read so far); one 'y'
-        # per occurrence, however many compinits end up asking
-        pending = buf.count(COMPINIT_PROMPT) - compinit_answers
-        if pending > 0:
-            os.write(fd, b"y" * pending)
-            compinit_answers += pending
-        if not fed_dsr and b"\x1b[?996n" in buf:
-            fed_dsr = True
-            if dsr_feed is not None:
-                os.write(fd, dsr_feed)   # typeahead first, then the reply
-        if not fed_osc and b"\x1b]11;?" in buf:
-            fed_osc = True
-            if osc_feed is not None:
-                os.write(fd, osc_feed)
-        if b"TYPED=" in buf:
-            break
-    try:
-        os.kill(pid, 9); os.waitpid(pid, 0)
-    except Exception:
-        pass
-    try:
-        os.close(fd)
-    except OSError:
-        pass
-    text = buf.decode("utf-8", "replace")
-    m = re.search(r"RESULT=(\w+)", text)
-    got = m.group(1) if m else None
-    typed = None
-    if "TYPED=" in text:
-        typed = text.split("TYPED=", 1)[1].split("\r")[0].split("\n")[0]
-    if got != want or (want_typed is not None and typed != want_typed):
-        # Diagnostics for exactly the situation that once failed this
-        # step silently: what did the child print, and is it alive,
-        # stopped, or gone?
-        print("  FAIL %s: result=%r typed=%r (want %r/%r) buflen=%d"
-              % (name, got, typed, want, want_typed, len(buf)))
-        print("       raw tail: %r" % buf[-300:])
-        return False
-    print("  ok  %s" % name)
-    return True
-
-G = b"\x1b[?997;9n"   # scheme report naming no known side -> OSC fallback
-cases = [
-    # kitty-spec mapping: 997;1 = dark, 997;2 = light (the branch under
-    # review shipped this inverted -- every reporting terminal got the
-    # wrong theme, and the OSC fallback never ran to correct it)
-    ("scheme report 997;1 -> dark",   b"\x1b[?997;1n", None, "dark", ""),
-    ("scheme report 997;2 -> light",  b"\x1b[?997;2n", None, "light", ""),
-    # OSC 11 replies in every shape pi's own parser accepts
-    ("OSC #RRGGBB light",             G, b"\x1b]11;#ffffff\x07", "light", ""),
-    ("OSC #RRGGBB dark",              G, b"\x1b]11;#000000\x07", "dark", ""),
-    ("OSC rgb:16-bit light",          G, b"\x1b]11;rgb:ffff/ffff/ffff\x07", "light", ""),
-    ("OSC rgb:16-bit dark, ST-ended", G, b"\x1b]11;rgb:0000/0000/0000\x1b\\", "dark", ""),
-    ("OSC #RRRRGGGGBBBB light",       G, b"\x1b]11;#ffffffffffff\x07", "light", ""),
-    ("OSC rgba:, alpha ignored",      G, b"\x1b]11;rgba:ffff/ffff/ffff/ffff\x07", "light", ""),
-    # pi's luminance is gamma-corrected: these mid-tones are DARK even
-    # though a naive weighted-average of /255 calls them light
-    ("OSC #999999 -> dark (gamma)",   G, b"\x1b]11;rgb:9999/9999/9999\x07", "dark", ""),
-    ("OSC #b4b4b4 -> dark (gamma)",   G, b"\x1b]11;#b4b4b4\x07", "dark", ""),
-    ("OSC #c8c8c8 -> light",          G, b"\x1b]11;#c8c8c8\x07", "light", ""),
-    # keystrokes during the probe are preserved verbatim and re-injected
-    # into the session -- including 'n's, which must not end the reply
-    # read, and arrow keys, which must not be mistaken for reports
-    ("typeahead 'n's + arrow kept",   b"nn\x1b[D\x1b[?997;2n", None, "light", "nn\x1b[D"),
-    ("arrow key before reply kept",   b"\x1b[A\x1b[?997;1n", None, "dark", "\x1b[A"),
-    ("typeahead between queries",     G, b"hi\x1b]11;#ffffff\x07", "light", "hi"),
-    # a terminal that answers nothing keeps pi's own fallback
-    ("no reply -> dark fallback",     None, None, "dark", ""),
-]
-if not all([run_case(*c) for c in cases]):
-    sys.exit(1)
-PY
-then
-  die "theme probe misparsed a reply (see above)"
-fi
-ok "997 mapping, gamma threshold, OSC formats, typeahead all correct"
 
 step "Pi permission policy"
 # Exercise credential rules using both the symlinked HOME and its physical path.

@@ -14,7 +14,7 @@ wasn't wanted.
 | Source file | Installs to | Job |
 |---|---|---|
 | `dot_zprofile` | `~/.zprofile` | login-shell PATH: Homebrew + `~/.local/bin` |
-| `dot_zshrc.tmpl` | `~/.zshrc` | the interactive half: options, history, completion, keybindings, integrations, aliases, clipboard helpers, the `pi()` wrapper, secrets, prompt |
+| `dot_zshrc` | `~/.zshrc` | the interactive half: options, history, completion, keybindings, integrations, aliases, clipboard helpers, the Pi update guard, secrets, prompt |
 | `private_dot_config/zsh/ps1.zsh` | `~/.config/zsh/ps1.zsh` | the prompt |
 | `private_dot_config/zsh-ghostty/dot_zshenv` | `~/.config/zsh-ghostty/.zshenv` | legacy redirect guard (see below) |
 
@@ -153,24 +153,11 @@ The other direction, getting tmux copy-mode yanks onto the *viewing*
 device's clipboard over SSH, stays tmux's OSC 52 job (see
 [tmux.md](tmux.md)).
 
-## The `pi()` wrapper
+## Pi update guard
 
-The largest custom piece of `~/.zshrc`: typing `pi` in a project directory
-normally starts a **new** conversation, wrapped in its own named, detachable
-tmux session that dies when pi exits. Rejoining is deliberately explicit
-(`tmux attach -t <name>`), so `pi` never attaches to a stray session. The
-full story — naming, guards, and the theme probe that decides light/dark
-from the *viewing* terminal before the session exists — is in
-[pi.md](pi.md) and [tmux.md](tmux.md). Inside [Herdr](herdr.md) desktop/core
-terminals a nonempty `HC_TERMINAL_ID` makes Pi run bare, even with
-`PI_TMUX_WRAP=force`; an empty marker does not. The legacy `HERDR_ENV`
-marker no longer bypasses wrapping. Core's default login shell works
-without a custom shell command or managed core config.
-
-Two settings from `settings.toml` render conditionally into this file:
-`tmux_wrap = "off"` becomes a `PI_TMUX_WRAP=never` default, and a pinned
-theme renders `PI_THEME_PINNED` so the wrapper never injects `--use-theme`
-over the pin.
+The `pi()` function rejects self-updates of the Homebrew binary and
+otherwise runs Pi directly with its original arguments. See
+[updates](pi.md#launch-and-updates) and [manual tmux sessions](tmux.md).
 
 The legacy `herdr()` wrapper is retired. Homebrew installs the desktop
 app cask; the vendor app/core update UI owns ongoing updates. See

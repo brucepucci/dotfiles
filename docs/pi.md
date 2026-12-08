@@ -22,79 +22,17 @@ The pieces, kept deliberately separate:
 | The subagents package | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes — entry only; npm payload unmanaged** |
 | Provider credentials | ChatGPT/Codex (default) via `/login`; Z.ai as an alternative via `ZAI_API_KEY` in `~/.zsh/secrets.zsh` or `/login` | **no — credentials are secrets, never in the repo** |
 
-## The tmux wrapper (`pi()` in `~/.zshrc`)
+## Launch and updates
 
-Typing `pi` in a project directory normally starts a **new** conversation,
-wrapped in its own named tmux session — so every conversation survives
-closing the terminal and can be rejoined from any device. The session dies
-when pi exits, so `tmux ls` is exactly the live conversations. Full
-walkthrough in [tmux.md](tmux.md); the wrapper's own rules:
+`pi` runs directly in the current terminal and uses its own light/dark
+selection. For a process that survives disconnects, start Pi inside a
+[manual tmux session](tmux.md) or a [Herdr core terminal](herdr.md).
 
-> **The Herdr exception:** inside a [Herdr](herdr.md) desktop/core
-> terminal the wrapper stands down and pi runs bare. Core owns terminal
-> persistence; Pi's native OSC 7501 status reports need a direct path to
-> core, without tmux. No legacy integration extension is needed.
-> Everything below describes the tmux path.
-
-- **Never attaches.** Rejoining is explicitly `tmux attach -t <name>` —
-  `pi` can't drop you into a stale session.
-- **Naming**: sanitized project basename (`chezmoi`), numbered siblings on
-  collision (`chezmoi-2`), or `pi -n "auth refactor"` → session
-  `auth-refactor`, which pi also keeps as its conversation display name.
-  An explicit topic that's already live is refused with the rejoin command.
-- **Falls through to bare pi** (no session spawned) when: already inside
-  tmux, **inside [Herdr](herdr.md)** (nonempty `HC_TERMINAL_ID`, even with
-  `PI_TMUX_WRAP=force`; an empty marker does not bypass wrapping),
-  tmux isn't installed, not on a tty (unless
-  `PI_TMUX_WRAP=force`),
-  the cwd is `$HOME` (a home directory is not a project name), or the
-  invocation is one-shot — any of `-h/--help -v/--version -p/--print
-  --mode --list-models`, or a management subcommand (`install`, `config`,
-  `auth`, package-only `update`, …). One-shot runs must never spawn a
-  tmux server: the session would flash the alternate screen and swallow
-  the output.
-- **Triages `pi update`** — the one subcommand the wrapper inspects: the
-  Brewfile installs pi from Homebrew, so the wrapper requires an
-  **explicit** package or model-catalog target (`--extensions`,
-  `--models`, `--extension <source>`, an `npm:`/`git:` spec — the only
-  things that stay inside `~/.pi/agent`) and refuses everything else
-  with the real upgrade path (`brew upgrade pi-coding-agent`): bare
-  `update`, the `self`/`pi` aliases, `--self`/`--force`/`--all`,
-  targetless runs in any spelling — trust flags `-a`/`-na`/
-  `--approve`/`--no-approve` or an empty positional — and every
-  unlisted flag, short or long (default-deny). Targeted forms fall
-  through like every other management subcommand.
-- **Typeahead is preserved**: keystrokes that arrive while the theme probe
-  holds the terminal are stashed and re-injected into the session.
-
-Knobs: `tmux_wrap = "off"` in `settings.toml` disables wrapping for the
-whole machine (rendered as a `PI_TMUX_WRAP=never` default in `~/.zshrc`);
-the env var still wins per shell (`never`, or `force` for one run), except
-that a core terminal always runs Pi bare. The legacy `HERDR_ENV` marker
-no longer bypasses wrapping.
-
-## The theme probe (why the wrapper asks the terminal)
-
-pi normally detects light/dark itself — but once the wrapper puts it under
-tmux, its OSC 11 / scheme-report queries stop at the tmux layer, and over
-SSH its fallback is silently "dark". So **before creating the session**,
-the wrapper asks the *viewing* terminal directly (CSI ?996n scheme report,
-falling back to an OSC 11 background query classified with pi's own
-gamma-corrected luminance math, byte-for-byte the same contract). It then
-launches pi with `--use-theme dotfiles-<side>`.
-
-- A **pinned** mode in `settings.toml` (`theme = "light"/"dark"`) skips
-  the probe entirely — `settings.json` already carries the single theme,
-  and `--use-theme` would override the pin. This renders as
-  `PI_THEME_PINNED` in `~/.zshrc`.
-- A **user-supplied** `pi --use-theme <name>` is passed through untouched
-  (the session still wraps; only the injection is suppressed).
-
-The generated theme files ride terminal-indexed colors so pi follows the
-viewing terminal even over SSH. In Herdr desktop, those slots come from
-its generated terminal palette, shared with Ghostty; Herdr also derives
-its native UI from that palette. The xterm-cube, tool-tint, and sparse-theme
-exceptions remain unchanged — see [theming.md](theming.md).
+The shell function only guards `pi update`: Homebrew owns the binary, so
+use `brew upgrade pi-coding-agent` to update Pi itself. The function allows
+explicit package or model-catalog targets (`--extensions`, `--models`,
+`--extension <source>`, or a package spec) and rejects self-update forms,
+targetless runs, and unlisted flags.
 
 ## settings.json (managed)
 
@@ -133,9 +71,6 @@ exceptions remain unchanged — see [theming.md](theming.md).
   across every tool and bash at once, so a deny can't be overridden by a
   per-tool allow). Unpinned, so `pi update --extensions` moves it — pin
   with `npm:@gotgenes/pi-permission-system@<version>` to freeze it.
-  Package-only `update` variants fall through the shell wrapper like any
-  management subcommand (see the tmux-wrapper section above); only the
-  keg-touching ones are refused.
 
 - **`@tintinweb/pi-subagents`** — Claude Code-style child Pi sessions via
   the `Agent` tool, with foreground/background runs and built-in
@@ -495,7 +430,7 @@ Inside a conversation:
 
 | Key / command | Action |
 |---|---|
-| `Shift+Enter` | Newline without submitting (needs the extended-keys tmux settings; phone clients must speak them) |
+| `Shift+Enter` | Newline without submitting (inside tmux, requires extended keys) |
 | `Alt-⌦` (alt+delete) | Kill next word — matched in zsh for parity |
 | `/model` | Change model; **Ctrl+S** in that picker saves it as the default (that's what drifts settings.json) |
 | `/login` | Choose ChatGPT/Codex for the default provider, or Z.ai as an alternative; Z.ai credentials in `auth.json` take precedence over `ZAI_API_KEY` |
@@ -505,12 +440,11 @@ From the shell:
 
 | Command | Action |
 |---|---|
-| `pi` | New conversation, auto-wrapped in a named tmux session |
+| `pi` | New conversation in the current terminal |
 | `pi -n "topic"` | New conversation with an explicit session/topic name |
-| `pi -c` | Resume the most recent conversation (new wrapped session) |
+| `pi -c` | Resume the most recent conversation in this project |
 | `pi -r` | Resume: pick a conversation from a list |
-| `pi -p "..."` | One-shot print mode — never wraps, never spawns tmux |
-| `tmux ls` / `tmux a -t <name>` | List / rejoin live conversations |
+| `pi -p "..."` | One-shot print mode |
 
 ## Sessions and privacy
 
