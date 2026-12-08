@@ -1,0 +1,74 @@
+#!/bin/sh
+# Retire the old checkout links before chezmoi installs the native skill directories.
+set -eu
+# Rendering the source path would change the run-once hash across checkouts.
+python3 - {{ .chezmoi.destDir | shellQuote }} "${CHEZMOI_SOURCE_DIR:?}/dot_agents/skills" "$@" <<'PY'
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+home, source = map(Path, sys.argv[1:3])
+preview = sys.argv[3:] == ["--preview"]
+if sys.argv[3:] and not preview:
+    sys.exit("Expected --preview or no arguments")
+
+PC_CASE_SENSITIVE = 11  # Darwin's _PC_CASE_SENSITIVE, not exposed by Python by name.
+
+
+def physical_directory(path):
+    physical = subprocess.check_output(["/bin/pwd", "-P"], cwd=path)
+    return Path(os.fsdecode(physical.removesuffix(b"\n")))
+
+
+try:
+    skills = home / ".agents/skills"
+    for parent in (skills.parent, skills):
+        if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
+            raise ValueError(f"{parent}: expected a real directory")
+    if not skills.is_dir():
+        sys.exit(0)
+
+    checkout = home / "gh/skills"
+    roots = {checkout, checkout.resolve()}
+    case_insensitive_roots = set()
+    if checkout.is_dir():
+        # The old installer used the physical spelling, including on-disk case.
+        roots.add(physical_directory(checkout))
+    elif not checkout.exists():
+        parent = checkout.parent if checkout.parent.is_dir() else home
+        if parent.is_dir() and os.pathconf(parent, PC_CASE_SENSITIVE) == 0:
+            # Match only the missing checkout components, never a different prefix.
+            suffix = checkout.relative_to(parent).as_posix()
+            case_insensitive_roots = {(prefix, suffix) for prefix in (parent, parent.resolve(), physical_directory(parent))}
+
+    def owned(target):
+        if not roots.isdisjoint(target.parents):
+            return True
+        for ancestor in target.parents:
+            for parent, suffix in case_insensitive_roots:
+                if ancestor.is_relative_to(parent):
+                    relative = ancestor.relative_to(parent).as_posix()
+                    if relative.isascii() and relative.lower() == suffix:
+                        return True
+        return False
+
+    names = {skill.parent.name.casefold() for skill in source.glob("*/SKILL.md")}
+    legacy = []
+    for entry in sorted(skills.iterdir()):
+        if entry.is_symlink():
+            # Compare link text, not the resolved target, so dangling links count.
+            target = Path(os.path.abspath(entry.parent / entry.readlink()))
+            if owned(target):
+                legacy.append(entry)
+                continue
+        if entry.name.casefold() in names:
+            raise ValueError(f"{entry}: unrelated entry conflicts with a managed skill; move it aside explicitly")
+
+    for entry in legacy:
+        if not preview:
+            entry.unlink()
+        print(f"Pi skills: {'would remove' if preview else 'removed'} {entry}")
+except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+    sys.exit(f"Pi skills: {error}")
+PY

@@ -32,9 +32,9 @@ const { createEventBus, SessionManager } = await import(pathToFileURL(join(PI_PA
 const { loadExtensions } = await import(pathToFileURL(join(PI_PACKAGE_DIR, "dist/core/extensions/loader.js")));
 const cwd = join(physicalHome, "permission-fixtures/project");
 const outside = join(home, "permission-fixtures/other");
-const skill = join(home, ".agents/skills/code-review"); // real symlink made by apply
-const unselectedSkill = join(home, "gh/skills/skills/in-progress/not-selected/SKILL.md");
-assert.ok(existsSync(unselectedSkill));
+const skill = join(home, ".agents/skills/grilling");
+const outsideSkill = join(outside, "SKILL.md");
+assert.ok(existsSync(join(skill, "SKILL.md")));
 const credentialFiles = [
 	".ssh/custom-key", ".zsh/secrets.zsh", ".pi/agent/auth.json", ".pi/agent/mcp-oauth/provider/token.json",
 ];
@@ -42,7 +42,7 @@ for (const dir of [cwd, outside, join(home, ".ssh"), join(agentDir, "mcp-oauth/p
 	mkdirSync(dir, { recursive: true });
 }
 for (const file of [join(cwd, "notes.md"), join(cwd, ".env.local"), join(cwd, ".env.example"),
-	join(outside, "notes.md"), join(home, ".ssh/custom-key.pub"), join(skill, "reference.md"),
+	join(outside, "notes.md"), outsideSkill, join(home, ".ssh/custom-key.pub"), join(skill, "reference.md"),
 	...credentialFiles.map((file) => join(home, file))]) {
 	writeFileSync(file, "fake fixture\n");
 }
@@ -92,7 +92,7 @@ try {
 		["allow", "ls", { path: outside }],
 		["allow", "read", { path: join(skill, "SKILL.md") }],
 		["allow", "read", { path: join(skill, "reference.md") }],
-		["allow", "read", { path: unselectedSkill }],
+		["allow", "read", { path: outsideSkill }],
 		...allowedShell.map((command) => ["allow", "bash", { command }]),
 		...askingShell.map((command) => ["ask", "bash", { command }]),
 		["ask", "write", { path: "new.md", content: "new" }],
@@ -126,7 +126,7 @@ try {
 				expected === "ask" ? "confirmation_unavailable" : "policy_deny", label);
 		}
 	}
-	assert.deepEqual(await emit("input", { text: "/skill:code-review" }), { action: "continue" });
+	assert.deepEqual(await emit("input", { text: "/skill:grilling" }), { action: "continue" });
 	console.log(`  ok  Pi permission decisions (${cases.length} tool calls and skill selection, extension ${version})`);
 } finally {
 	await emit("session_shutdown");

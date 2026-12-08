@@ -1,7 +1,7 @@
 // Exercise project-local runbook discovery through Pi's real resource loader.
 // HOME is the smoke test's scratch HOME, never the user's skills/settings.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PI_PACKAGE_DIR } from "./lib/pi-package-dir.mjs";
@@ -10,7 +10,7 @@ if (!existsSync(`${PI_PACKAGE_DIR}/package.json`)) {
 	console.log("  ok  project skill discovery skipped: pi not installed here");
 	process.exit(0);
 }
-const { DefaultResourceLoader, SettingsManager } = await import(
+const { DefaultResourceLoader, formatSkillsForPrompt, SettingsManager } = await import(
 	pathToFileURL(`${PI_PACKAGE_DIR}/dist/index.js`).href
 );
 const source = resolve(process.argv[2]);
@@ -20,8 +20,7 @@ assert.equal(resolve(process.env.HOME), home, "run this harness with a disposabl
 const skillPath = resolve(source, ".agents/skills/chezmoi-runbook/SKILL.md");
 const configured = JSON.parse(readFileSync(resolve(home, ".pi/agent/settings.json"), "utf8"));
 assert.ok(!("skills" in configured), "Pi must use auto-discovery, not explicit skill paths");
-const selected = JSON.parse(readFileSync(resolve(home, "gh/skills/enabled-skills.json"), "utf8"))
-	.map((path) => ({ path: resolve(home, ".agents/skills", path.split("/").at(-1)), name: path.split("/").at(-1) }));
+const personalSkills = ["grilling", "to-spec", "wait-what"];
 
 for (const [label, cwd, trusted, expected] of [
 	["repo root", source, true, true],
@@ -46,28 +45,17 @@ for (const [label, cwd, trusted, expected] of [
 		assert.equal(matches[0].filePath, skillPath, label);
 		assert.equal(matches[0].sourceInfo.scope, "project", label);
 	}
-	for (const { name, path } of selected) {
-		const global = skills.filter((skill) => skill.name === name);
-		assert.equal(global.length, 1, `${label}: global ${name}`);
-		assert.equal(global[0].sourceInfo.scope, "user", name);
-		assert.equal(global[0].filePath, resolve(path, "SKILL.md"));
+	assert.deepEqual(skills.filter((skill) => skill.sourceInfo.scope === "user").map((skill) => skill.name).sort(), personalSkills);
+	for (const name of personalSkills) {
+		const skill = skills.find((skill) => skill.name === name);
+		assert.equal(skill.filePath, resolve(home, ".agents/skills", name, "SKILL.md"));
+		assert.equal(skill.disableModelInvocation, true);
 	}
-	assert.ok(!skills.some((skill) => skill.name === "not-selected"), "unlisted checkout skill leaked into Pi");
-	if (selected.some(({ name }) => name === "grill-me")) {
-		assert.equal(skills.find((skill) => skill.name === "grill-me").disableModelInvocation, true);
+	const advertised = formatSkillsForPrompt(skills);
+	assert.equal(advertised.includes("<name>chezmoi-runbook</name>"), expected, label);
+	for (const name of personalSkills) {
+		assert.ok(!advertised.includes(`<name>${name}</name>`), `${name} advertised to the model`);
 	}
 	assert.equal(diagnostics.length, 0, `${label}: ${JSON.stringify(diagnostics)}`);
-	if (label === "unrelated project") {
-		const file = resolve(selected[0].path, "SKILL.md");
-		const original = readFileSync(file, "utf8");
-		try {
-			writeFileSync(file, original.replace(/^description:.*$/m, "description: Edited locally without apply."));
-			await loader.reload({ resolveProjectTrust: async () => trusted });
-			assert.equal(loader.getSkills().skills.find((skill) => skill.name === selected[0].name).description,
-				"Edited locally without apply.");
-		} finally {
-			writeFileSync(file, original);
-		}
-	}
-	console.log(`  ok  runbook discovery: ${label}`);
+	console.log(`  ok  personal skills and runbook discovery: ${label}`);
 }

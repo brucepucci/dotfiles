@@ -128,10 +128,8 @@ dot_pi/agent/              # keybindings.json — word navigation/deletion defau
                             # extensions/private_pi-permission-system/
                             # config.json — global approval policy, copied as-is
                             # for the npm-installed permission gate (docs/pi.md)
-run_before_90-skill-links.sh.tmpl # every apply runs scripts/pi-skills.py:
-                            # ~/gh/skills/enabled-skills.json selects symlinks
-                            # in ~/.agents/skills/ for auto-discovery;
-                            # no Pi path list, cache, copied payloads, or lock
+dot_agents/skills/         # personal Pi skills, installed as files in
+                            # ~/.agents/skills/ for auto-discovery
 .agents/skills/chezmoi-runbook/SKILL.md # project-local verification skill;
                             # thin entry point to AGENTS.md + docs/developing.md;
                             # discovered in this repo, never installed to HOME
@@ -204,25 +202,13 @@ The smoke test checks role provenance, Pi's slot mapping, and Herdr's
 palette parity with Ghostty. `chezmoi re-add` skips template-sourced files:
 for Pi's settings writes, see [pi self-bumps](docs/developing.md#pi-self-bumps).
 
-**Global skills: one selection, auto-discovery symlinks.** Clone our fork,
-`brucepucci/skills`, into `~/gh/skills` before applying. Its root
-`enabled-skills.json` lists relative skill directories. Every apply runs
-`scripts/pi-skills.py` before writing files: validate the whole selection, then
-reconcile checkout-owned symlinks in `~/.agents/skills/`. Pi auto-discovers that
-shared directory; its settings contain no `skills` paths. Skill reads use the
-same global policy as other reads. Deselection removes checkout-owned links
-(including dangling links), never content.
-Unrelated skills and locks are preserved; a conflicting unrelated name fails
-without changing links. Invalid manifests, missing files, duplicate directories
-or discovery names, and escaping/glob paths also fail before changes. `[]` removes
-all checkout-owned links. Selection changes need apply + `/reload`; selected
-content edits, including uncommitted edits, need only `/reload`. Other agents
-using this shared directory see the same selection. Git synchronization stays
-manual; `mattpocock/skills` is only a deliberately merged upstream for our fork.
-Apply never downloads, copies, updates, or deletes skill content. Tier-1 uses a
-disposable checkout and rejects npx; never fetch skills. See docs/pi.md for legacy
-cleanup and stock Pi limitations, and docs/developing.md ("Maintain and update
-the skills fork") for publishing.
+**Global skills: native files, explicit commands.** The folders in
+`dot_agents/skills/` install `grilling`, `to-spec`, and `wait-what` into
+`~/.agents/skills/` for Pi auto-discovery. Keep all three user-invoked only.
+Edit here, apply, then `/reload`; no other checkout, manifest, or Pi `skills`
+list. The one-time migration unlinks legacy `~/gh/skills` symlinks before
+installing files, refuses name conflicts, and preserves the old checkout and
+unrelated entries. See [global skills](docs/pi.md#global-skills) for migration.
 
 ## Agent skills
 
