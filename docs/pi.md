@@ -170,7 +170,8 @@ changes and the migration plan without writing to HOME:
 
 ```sh
 chezmoi diff
-chezmoi execute-template < run_once_before_90-migrate-skill-links.sh.tmpl | /bin/sh -s -- --preview
+chezmoi execute-template < run_once_before_90-migrate-skill-links.sh.tmpl |
+  CHEZMOI_SOURCE_DIR="$PWD" /bin/sh -s -- --preview
 ```
 
 `chezmoi diff` does not run the hook. After reviewing both previews, run a full

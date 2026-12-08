@@ -15,16 +15,20 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     shutil.copytree(repo / "dot_agents", source / "dot_agents")
     skills = home / ".agents/skills"
     skills.mkdir(parents=True)
-    checkout = home / "gh/skills"
+    # The old installer used the checkout's physical spelling, not its alias.
+    checkout = home / "gh/Skills"
     checkout.mkdir(parents=True)
+    lowercase_checkout = checkout.with_name("skills")
+    if not lowercase_checkout.is_dir():
+        checkout = checkout.rename(lowercase_checkout)  # case-sensitive volume
     old_spec = checkout / "to-spec"
     old_spec.mkdir()
     # Even an identical file behind a symlink must be installed in the new dir.
     shutil.copyfile(source / "dot_agents/skills/to-spec/SKILL.md", old_spec / "SKILL.md")
     legacy = {
-        "to-spec": old_spec,
+        "to-spec": old_spec.resolve(),
         "grilling": Path("../../gh/skills/deleted-grilling"),
-        "grill-me": checkout / "deleted-wrapper",
+        "grill-me": checkout.resolve() / "deleted-wrapper",
     }
     foreign = {
         "foreign-link": home / "gh/skills-unrelated/skill",
@@ -103,7 +107,12 @@ with tempfile.TemporaryDirectory(prefix="pi-skills-") as work:
     for file in kept:
         assert file.read_text() == file.name, file
 
-    chezmoi("apply")  # The once hook would now reject the real directories.
+    # Reuse the destination and state across identical checkouts. If the once
+    # hook runs again, it rejects the real directories already installed.
+    second_source = root / "second-source"
+    shutil.copytree(source, second_source)
+    source = second_source
+    chezmoi("apply")
     chezmoi("add", str(skills.parent))
     assert {p.relative_to(source / "dot_agents") for p in (source / "dot_agents").rglob("*")} == {
         p.relative_to(repo / "dot_agents") for p in (repo / "dot_agents").rglob("*")

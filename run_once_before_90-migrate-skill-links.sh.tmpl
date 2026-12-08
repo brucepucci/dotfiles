@@ -1,9 +1,11 @@
 #!/bin/sh
 # Retire the old checkout links before chezmoi installs the native skill directories.
 set -eu
-python3 - {{ .chezmoi.destDir | shellQuote }} {{ joinPath .chezmoi.sourceDir "dot_agents/skills" | shellQuote }} "$@" <<'PY'
+# Rendering the source path would change the run-once hash across checkouts.
+python3 - {{ .chezmoi.destDir | shellQuote }} "${CHEZMOI_SOURCE_DIR:?}/dot_agents/skills" "$@" <<'PY'
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 home, source = map(Path, sys.argv[1:3])
@@ -19,6 +21,10 @@ try:
 
     checkout = home / "gh/skills"
     roots = {checkout, checkout.resolve()}
+    if checkout.is_dir():
+        # The old installer used the physical spelling, including on-disk case.
+        physical = subprocess.check_output(["/bin/pwd", "-P"], cwd=checkout)
+        roots.add(Path(os.fsdecode(physical.removesuffix(b"\n"))))
     names = {skill.parent.name.casefold() for skill in source.glob("*/SKILL.md")}
     legacy = []
     for entry in sorted(skills.iterdir()) if skills.is_dir() else []:
@@ -35,6 +41,6 @@ try:
         if not preview:
             entry.unlink()
         print(f"Pi skills: {'would remove' if preview else 'removed'} {entry}")
-except (OSError, ValueError, RuntimeError) as error:
+except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
     sys.exit(f"Pi skills: {error}")
 PY
