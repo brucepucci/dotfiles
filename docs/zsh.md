@@ -30,11 +30,8 @@ space-prefixed commands kept secret (`HIST_IGNORE_SPACE`), and
 ## The prompt (`ps1.zsh`)
 
 `[ssh-host ]path  branch ●○ [ jobs] ❯` with `✗exit` and elapsed time on the
-right — rendered entirely in **indexed colors 0–15**. That's the SSH trick:
-indexed slots are resolved by the *viewing* terminal through its own
-palette, so the prompt automatically matches whatever theme the terminal in
-front of you runs, without the Mac shipping hexes around (see
-[theming.md](theming.md)).
+right — rendered in **ANSI color slots 0–15**. The viewing terminal supplies
+the actual colors, even over SSH.
 
 Details worth knowing:
 

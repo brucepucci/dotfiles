@@ -1,21 +1,12 @@
-# ps1.zsh — theme-following prompt for zsh 5.7+ (macOS ships 5.9)
-# Sourced by ~/.zshrc from here (~/.config/zsh/ps1.zsh). Same prompt in
-# every terminal: Ghostty, Terminal.app, iTerm2, SSH.
+# ps1.zsh — shared prompt for zsh 5.7+ (macOS ships 5.9)
+# Sourced by ~/.zshrc in every terminal and over SSH.
 
 zmodload zsh/datetime
 autoload -Uz vcs_info add-zsh-hook
 setopt PROMPT_SUBST
 
 # ---------------------------------------------------------------------------
-# Palette — indexed colors (0-15), so the prompt follows whatever theme the
-# terminal emulator has set rather than pinning hex. The active theme pair
-# lives in settings.toml at the repo root (browse names in the
-# iTerm2-Color-Schemes README gallery); switching it there recolors this
-# prompt automatically, no edit here required. Terminals without theme
-# support just render the
-# indexed colors of their own palette. ANSI has no orange slot, so the
-# "orange" accents borrow yellow (3): still warm, still distinct from the
-# aqua branch and the green/red exit markers.
+# Use ANSI slots so the viewing terminal supplies the actual colors.
 # ---------------------------------------------------------------------------
 GB_GRAY=8
 GB_RED=1
@@ -49,10 +40,7 @@ GB_HOURGLASS_ICON=''
 # ---------------------------------------------------------------------------
 zstyle ':vcs_info:*' enable git
 zstyle ':vcs_info:git:*' check-for-changes true
-# Git state, in sync with the snacks explorer's git-status column -- same
-# glyphs (snacks defaults), same colors (its Staged/Modified groups link to
-# DiagnosticHint/DiagnosticWarn = gruvbox-material purple/yellow, which are
-# indexed colors 5 and 3 here):
+# Git status markers:
 #   ● purple -- staged, in the index (filled = locked in)
 #   ○ yellow -- changed, not staged (open = still loose)
 # Untracked files are deliberately NOT shown: probing for them meant

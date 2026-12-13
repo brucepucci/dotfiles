@@ -3,7 +3,7 @@
 git:
   diffRenderers:
     - colorArg: always
-      command: delta-theme --paging=never
+      command: delta --paging=never
 gui:
   showListFooter: false
   nerdFontsVersion: "3"

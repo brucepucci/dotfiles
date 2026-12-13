@@ -65,11 +65,8 @@ SSH-facing in this repo follows from that:
 - **One shell everywhere** means the SSH session is not a second-class
   environment — same `~/.zshrc`, same shared history, same prompt. Nothing
   to "set up" on the client beyond an SSH app.
-- **The prompt and pi render in indexed colors** precisely so they look
-  right on whatever terminal the *client* runs — see
-  [theming.md](theming.md#the-ssh-rule-indexed-colors-not-hexes).
-- **Pi's auto-detection can fall back to dark inside tmux.** To pick the
-  light theme for a session, use `pi --use-theme dotfiles-light`.
+- The prompt's indexed colors come from the client's terminal palette.
+  Pi uses its own appearance defaults.
 
 **On the Mac (one-time):**
 

@@ -1,43 +1,9 @@
 # Ghostty — the terminal
 
-Ghostty is the terminal emulator this machine standardizes on. The repo
-manages two things for it: **appearance** (the theme line) and **ssh
-terminfo plumbing** (one feature line, so a remote shell can actually be a
-Ghostty — see [SSH](#ssh)). The config still deliberately sets nothing
-shell-related — no `ZDOTDIR`, no shell env lines, no command — because the
-shell is global by design (see [zsh.md](zsh.md)). If you ever want to
-change shell behavior, there is exactly one obvious place to look, and it
-is not here.
-
-**Managed files**: `private_dot_config/ghostty/config.tmpl` →
-`~/.config/ghostty/config`, plus
-`private_dot_config/ghostty/themes/dotfiles-{light,dark}.tmpl` → the two
-generated theme files in `~/.config/ghostty/themes/`.
-
-## What's in the config
-
-Almost nothing, on purpose:
-
-- **The theme line** — one of two settings, rendered at `chezmoi apply` time
-  from `settings.toml`. It names the two generated user themes,
-  `dotfiles-light` and `dotfiles-dark`, which chezmoi renders into
-  `~/.config/ghostty/themes/` from the same vendored palettes every other
-  surface uses (see [theming.md](theming.md)). `theme = "system"` (the
-  default) writes the `light:dotfiles-light,dark:dotfiles-dark` pair,
-  which Ghostty auto-switches with the OS appearance live — flip the Mac
-  to dark and every Ghostty window follows without a restart. A pinned
-  mode (`theme = "light"` or `"dark"`) renders the single name. The
-  terminal therefore supplies the palette used by the prompt and Pi. No
-  Ghostty install is needed to *apply* the config: the palettes come from
-  this repo's mirror.
-- **The SSH terminfo pair** — `shell-integration-features = ssh-env,ssh-terminfo`
-  (see [SSH](#ssh) below): the first `ssh` typed in a Ghostty shell installs
-  Ghostty's terminfo on the remote host and caches it; a host that refuses
-  the install falls back to `TERM=xterm-256color` instead.
-- Everything else — font, window chrome, keybindings — is Ghostty defaults.
-- Browsing themes happens upstream, not in the terminal: the gallery in
-  [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes)'
-  README shows every scheme the mirror can hold.
+The repo manages only [SSH terminfo integration](#ssh) in
+`private_dot_config/ghostty/config` → `~/.config/ghostty/config`. The file
+sets no theme or shell preferences. The shared shell config lives in
+[`.zshrc` and `.zprofile`](zsh.md).
 
 ## Why the XDG path
 
@@ -56,17 +22,6 @@ used by the prompt and lazygit come from it. The Brewfile installs the font cask
 terminals too — but Terminal.app and iTerm2 do not pick it up
 automatically. If you use one of those, set the font by hand or icons
 render as placeholder boxes. The shell itself needs nothing.
-
-## The theme mirror (why apply needs no Ghostty)
-
-The colors Ghostty renders are generated *by this repo*: the resolver
-(`scripts/theme.py`) derives every surface's palettes from the committed
-mirror in `themes/` (rooted in iTerm2-Color-Schemes) at apply time —
-including the `dotfiles-{light,dark}` theme files Ghostty loads from its
-config themes directory. Ghostty the app is the terminal, never a
-prerequisite: a machine without it can still `chezmoi apply` (which is
-exactly what CI does), and the Brewfile ordering no longer matters for
-the colors.
 
 ## Keybindings worth knowing
 

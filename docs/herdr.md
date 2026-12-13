@@ -34,27 +34,18 @@ Create a terminal in the app, change to a project, and run `pi`.
 
 ## Managed boundary
 
-`private_dot_config/herdr-app/settings.json.tmpl` renders
-`~/.config/herdr-app/settings.json` with telemetry off and the generated
-light/dark theme pair. In system mode:
-
-```json
-{"telemetry":false,"theme":{"light":"dotfiles-light","dark":"dotfiles-dark"}}
-```
-
-System mode omits `appearance`, so Herdr follows live OS appearance.
-Pinned `theme = "light"` or `"dark"` adds the matching `appearance` value.
+`private_dot_config/herdr-app/settings.json` installs
+`~/.config/herdr-app/settings.json` with only `{"telemetry": false}`.
+The repo does not select an appearance or theme.
 
 The app can rewrite this file when preferences such as zoom change.
 Apply restores the repo's version; fold GUI preferences you want to keep
 back into the source instead of expecting them to survive apply.
 
-Only settings and the exact `themes/dotfiles-{light,dark}.json` files are
-allowlisted for management/import, not the whole themes directory. The app's
-keys file is not imported: an after-apply hook patches only the four
-word-editing shortcuts below. Other keys, themes, runtime/state (including
-layout geometry), and core config remain unmanaged. Apply does not stop
-services, uninstall software, or erase runtime directories.
+Only the settings file is imported. An after-apply hook patches the four
+word-editing shortcuts below. Other keys, personal themes, runtime/state
+(including layout geometry), and core config remain unmanaged. Apply does
+not stop services, uninstall software, or erase runtime directories.
 
 ## Word-editing shortcuts
 
@@ -82,29 +73,11 @@ overwritten. Repeated applies leave an already-correct file untouched.
 `chezmoi diff` shows the hook, not a computed keys-file patch; dry-run never
 executes it.
 
-## Appearance
+## Retired themes
 
-`settings.toml` is the single appearance input, just like Ghostty. The two
-generated native Herdr themes use the same resolved background, foreground,
-cursor, selection background, and ANSI slots 0–15. Herdr derives its UI from
-those terminal palettes; there is no independent Herdr palette or theme knob.
-Rendering uses `scripts/theme.py` and the committed mirror, needing neither
-network nor an installed app. See [theming.md](theming.md).
-
-Use the default **main** layout to follow repo themes. Independently themed
-layouts can override app settings; use main/default or deliberately clear
-only that custom layout's root `theme`/`colors` overrides.
-
-A theme-picker choice saves a top-level `theme` in the active layout's state
-file, taking precedence over layout/settings themes. To return to repo themes:
-
-1. Quit the app normally and back up that state file.
-2. Remove **only** its top-level `theme` property, preserving `nodes`,
-   `floats`, `file`, and all other state.
-3. Restart the app.
-
-There is no dedicated reset command. Apply leaves state/layout geometry
-untouched; never reset/delete whole runtime directories for a theme change.
+Apply removes the two old dotfiles theme files, not layout state. If a
+layout still references one of those names, choose a built-in theme in
+Herdr's picker. Do not reset layout state just to change its colors.
 
 ## pi inside Herdr
 
@@ -113,9 +86,6 @@ Pi 1.5 reports agent state natively through the Program Status Protocol
 extension is needed**. tmux blocks both the protocol handshake and status
 reports, so Pi inside tmux may be absent from the app's Agents panel.
 Launch directly in a core terminal instead of layering tmux underneath it.
-Pi's indexed theme slots follow the viewing Herdr terminal's generated
-palette, with the existing xterm-cube/tool-tint/sparse-theme exceptions
-explained in [theming.md](theming.md#the-ssh-rule-indexed-colors-not-hexes).
 
 `hc get <terminal-id>` shows the core's observed process and agent status.
 

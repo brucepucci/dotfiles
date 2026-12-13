@@ -20,33 +20,30 @@ requires its temporary file to be edited in place, but ttt replaces it on save.
 
 ## Appearance
 
-Chezmoi installs `~/.config/ttt/themes/dotfiles.json` and changes only the
-`theme` key in `~/.config/ttt/settings.json`. The editor uses the terminal's
-default foreground and background and ANSI palette slots for its UI and
-syntax. Light, dark, and pinned modes work through the viewing terminal,
-just like the shell prompt. Over SSH, the client terminal supplies the
-colors. Theme color names are tcell's ANSI aliases (for example, `maroon`
-means slot 1, not a fixed shade). The optional terminal inside `ttt` keeps
-its upstream ANSI palette.
+The repo no longer manages ttt settings or themes. On upgrade, a one-time
+hook removes `~/.config/ttt/themes/dotfiles.json` and clears the top-level
+`theme` setting only if it still names `dotfiles`. It keeps other settings
+and personal themes and does not create settings on fresh installs. Back up
+any local edits to the retired theme before applying.
 
-Other preferences, keybindings, plugins, and personal themes stay unmanaged.
-`chezmoi add` and `re-add` skip the live settings file; edit the source
-modifier to change what apply owns. A manual theme change in `ttt` lasts
-until the next `chezmoi apply`. Open a new `ttt` session or run **Reload
-Settings** in an existing one after apply.
+`chezmoi diff` shows the hook, not the resulting settings patch. To see
+what it would do from the repo root without modifying files, run:
 
-If `~/.config`, `~/.config/ttt`, its `themes` directory, or `settings.json`
-is a symlink, chezmoi stops without replacing it. Back up the linked data and
-migrate the link to a real directory or file before retrying. Keep the original
-target until you've verified the migrated preferences.
+```sh
+chezmoi --source="$PWD" execute-template < run_once_before_91-retire-ttt-theme.sh.tmpl | sh -s -- --preview
+```
+
+The hook refuses symlinks on the migration paths and leaves malformed
+settings untouched. After applying, open a new ttt session or run **Reload
+Settings** in an existing one.
 
 ## Verify
 
 After changing editor setup, check `ttt --version` and
 `printf '%s\n' "$EDITOR" "$VISUAL"` in a new interactive zsh. Open a temporary
 file with `"$EDITOR"` in your local terminal and again after SSH'ing into the
-Mac. Edit, save, quit, and reopen it. Check that the editor follows the terminal
-in both light and dark mode. If you use a tmux session, check there too.
+Mac. Edit, save, quit, and reopen it. Check readability in both light and
+dark mode. If you use a tmux session, check there too.
 
 With `reuseWindow` enabled and another `ttt` session open, stage a change
 in a scratch Git repository and run `git commit`. Check that a separate

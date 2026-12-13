@@ -9,9 +9,8 @@ medium reasoning through ChatGPT/Codex by default, with Z.ai's GLM as an alterna
 
 **Scope: a Mac, and only a Mac.** One install target — a Mac with Homebrew
 and zsh. The one remote story is being SSH'd **into** the Mac: every
-terminal and every SSH session reads the same `~/.zshrc`, and the prompt
-and pi render in the *viewing* terminal's palette, so a client from any OS
-looks right. Installing this on Linux or WSL is explicitly out of scope.
+terminal and every SSH session reads the same `~/.zshrc`. Installing this
+on Linux or WSL is explicitly out of scope.
 
 **A terminal environment, not a fleet provisioner.** This repo also owns the
 shared outbound SSH address book, but applying it does not enable SSH servers,
@@ -24,15 +23,14 @@ New to the repo? Each tool has its own page in [docs/](docs/):
 
 | Tool / area | Doc | What it covers |
 |---|---|---|
-| ttt | [docs/ttt.md](docs/ttt.md) | terminal-palette theme, local and SSH checks, migration from Neovim |
+| ttt | [docs/ttt.md](docs/ttt.md) | editor launcher, local and SSH checks, migration from Neovim |
 | zsh | [docs/zsh.md](docs/zsh.md) | the one-shell design, history, prompt, shell keybindings & aliases, clipboard helpers, Pi update guard, secrets |
-| Ghostty | [docs/ghostty.md](docs/ghostty.md) | the terminal — appearance, ssh terminfo auto-install, the font, themes generated from this repo's mirror |
-| Colors | [docs/theming.md](docs/theming.md) | shared terminal and Pi palettes from one committed mirror |
+| Ghostty | [docs/ghostty.md](docs/ghostty.md) | SSH terminfo auto-install, the font, and default keys |
 | tmux + SSH | [docs/tmux.md](docs/tmux.md) | detachable sessions, the phone/SSH workflow, the managed config explained |
 | SSH address book | [docs/ssh.md](docs/ssh.md) | shared Mac host aliases, local credentials, canonical host identities |
 | Herdr | [docs/herdr.md](docs/herdr.md) | herdr-app desktop + herdr-core backend, native Pi status, legacy TUI migration |
 | Git tooling | [docs/git.md](docs/git.md) | gitconfig, delta, lazygit, gh — the shell side |
-| pi | [docs/pi.md](docs/pi.md) | the coding agent: settings, themes, packages, keys |
+| pi | [docs/pi.md](docs/pi.md) | the coding agent: settings, packages, keys |
 | Maintaining this repo | [docs/developing.md](docs/developing.md) | the developer guide: editing, testing, common tasks, rules |
 
 ## Why it looks like this
@@ -48,20 +46,10 @@ The decisions, so future-you doesn't have to re-derive them:
 - **macOS only, no cross-platform machinery.** Anything that only makes
   sense on another OS doesn't belong here — that surface was removed once
   and shouldn't come back.
-- **Editor defaults, terminal colors.** Homebrew supplies `ttt`. Dotfiles
-  selects a theme that follows the viewing terminal. Plugins, language
-  servers, keybindings, and other settings are left alone.
-- **One palette for the managed surfaces.** Two theme names in
-  `settings.toml` drive Ghostty, Herdr desktop, the prompt, diffs, and
-  pi's TUI — resolved at apply time from a theme
-  mirror committed inside this repo (rooted in iTerm2-Color-Schemes), so
-  theme rendering needs no network and no Ghostty install. Surfaces that travel
-  over SSH render in the terminal's indexed color slots so the *viewing*
-  terminal decides. Managed files carry no hardcoded hex — the lone
-  carve-out is pi's two live-derived tool tints, where the fixed xterm
-  cube has no honest match. Herdr derives its native UI from the same
-  terminal palettes as Ghostty; layout-local theme/color overrides can take
-  precedence. See [docs/theming.md](docs/theming.md).
+- **No repo-managed themes.** Pick the terminal palette in the terminal
+  itself (in Rex, if that's what you're using). Indexed ANSI colors, such as
+  those in the zsh prompt, follow that palette. Apps use their own defaults
+  and may still emit true colors independently of the terminal.
 - **Secrets never enter the repo.** `~/.zsh/secrets.zsh` (unmanaged,
   listed in `.chezmoiignore`) holds the keys; pi's `auth.json` and session
   transcripts are unmanaged too.
@@ -85,8 +73,7 @@ gh auth setup-git        # installs the git credential helper
 #    (for authenticated GitHub operations; apply re-provides the helper
 #    from dot_gitconfig.tmpl afterwards, keychain-free)
 
-# 2. Clone the repo (the color system reads this repo's own committed
-#    theme mirror at apply time -- nothing needs to be installed first)
+# 2. Clone the repo.
 chezmoi init brucepucci
 
 # 3. Trust only ttt's upstream formula, then install the tools.
@@ -136,16 +123,14 @@ an edit in this repo plus `chezmoi apply`.
 | Target | What it is | Doc |
 |---|---|---|
 | `~/.zshrc`, `~/.zprofile`, `~/.config/zsh/ps1.zsh` | The shell — every terminal, every SSH session | [zsh.md](docs/zsh.md) |
-| `~/.config/ttt/settings.json` (`theme` only) + `themes/dotfiles.json` | ttt theme selection and an indexed theme that follows the terminal | [ttt.md](docs/ttt.md) |
 | `~/.local/bin/ttt-editor` | Blocking ttt launcher for `EDITOR` and `VISUAL` | [ttt.md](docs/ttt.md) |
-| `~/.config/ghostty/config` + `~/.config/ghostty/themes/` | The terminal's appearance + ssh terminfo auto-install — nothing shell-related; two theme files generated from the mirror | [ghostty.md](docs/ghostty.md) |
+| `~/.config/ghostty/config` | SSH terminfo auto-install; no theme or shell settings | [ghostty.md](docs/ghostty.md) |
 | `~/.tmux.conf` | Detachable sessions: pi's extended-keys, OSC 52 clipboard, truecolor | [tmux.md](docs/tmux.md) |
 | `~/.ssh/hosts.conf` | Shared outbound aliases and canonical host-key names; no credentials or server authorization | [ssh.md](docs/ssh.md) |
-| `~/.config/herdr-app/settings.json` + `themes/dotfiles-{light,dark}.json` | Herdr telemetry off, generated themes + appearance; four word keys patched on apply, other keys/core/runtime unmanaged | [herdr.md](docs/herdr.md) |
+| `~/.config/herdr-app/settings.json` | Herdr telemetry off; four word keys patched on apply, other keys/core/runtime unmanaged | [herdr.md](docs/herdr.md) |
 | `~/.gitconfig`, `~/.config/git/ignore` | Identity, delta pager, zdiff3 conflicts | [git.md](docs/git.md) |
 | `~/.config/lazygit/config.yml` | delta as lazygit's diff renderer | [git.md](docs/git.md) |
-| `~/.local/bin/delta-theme` | Appearance-aware delta wrapper | [git.md](docs/git.md) |
-| `~/.pi/agent/settings.json`, `keybindings.json`, `themes/`, `extensions/` | pi's settings, word-editing bindings, generated themes, managed extensions, and permission-system policy | [pi.md](docs/pi.md) |
+| `~/.pi/agent/settings.json`, `keybindings.json`, `extensions/` | pi's settings, word-editing bindings, managed extensions, and permission-system policy | [pi.md](docs/pi.md) |
 
 `chezmoi apply` installs `dot_agents/skills/` into **`~/.agents/skills/`**.
 Pi discovers `/skill:grilling`, `/skill:to-spec`, and `/skill:wait-what` there
@@ -170,11 +155,13 @@ restart pi or run `/reload` to refresh existing sessions.
 Other user skills and extensions are left alone. See
 [pi's retired components](docs/pi.md#retired-components-upgrade-cleanup).
 
+**Retired themes:** Apply removes only the old dotfiles theme files and
+`delta-theme` wrapper. The one-time [ttt migration](docs/ttt.md#appearance)
+also clears its legacy selection if still set. It leaves personal themes alone.
+
 Repo-level files that are **never installed** (see `.chezmoiignore`):
-this README, `AGENTS.md`, `Brewfile`, `scripts/`, `settings.toml`,
-`docs/`, the theme mirror in `themes/`, `themes-local/` (hand-written
-palette overrides the resolver reads first), `.agents/` (project-local agent
-skills, skipped automatically as a literal dot-directory), `LICENSE`, and
+this README, `AGENTS.md`, `Brewfile`, `scripts/`, `docs/`, `.agents/`
+(project-local agent skills, skipped automatically), `LICENSE`, and
 root `GLOSSARY.md` / `GLOSSARY-MAP.md` when created by project skill workflows.
 
 Not managed, on purpose: `~/.zsh_history` and `.zcompdump*` (private and
@@ -185,27 +172,6 @@ generated), `~/.zsh/secrets.zsh` (API keys — a secret), everything in
 `~/.pi/agent/sessions/` (transcripts), and `~/.pi/agent/models-store.json`
 (a catalog cache pi refetches itself). Other skills and skill locks remain
 unmanaged.
-
-## Changing the settings
-
-Three settings in [settings.toml](settings.toml), right at the repo root —
-no hex, no per-app themes:
-
-```toml
-theme = "system"                   # "system" | "light" | "dark"
-light_theme = "Paper Crane"
-dark_theme = "Paper Crane: Midnight Ink"
-```
-
-`light_theme`/`dark_theme` are theme names resolved against the mirror
-committed in `themes/` (browse the gallery in
-[iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes)'
-README); `theme` picks follow-the-OS vs pinned.
-Edit, `chezmoi diff && chezmoi apply`, and the themed
-surfaces follow, including Herdr's default main layout; layout theme/color
-overrides can take precedence. See [docs/theming.md](docs/theming.md) for
-what renders where. Palettes live in this repo, so theme rendering needs
-neither network nor installed Ghostty/Herdr. Apply never fetches skills.
 
 ## Editing this config
 
@@ -220,12 +186,10 @@ chezmoi diff                # review
 chezmoi apply               # install
 ```
 
-Repo-level files (`README.md`, `AGENTS.md`, `docs/`, `Brewfile`,
-`settings.toml`) are chezmoi-ignored and never install — edit and commit,
-nothing to apply. (`settings.toml` is still *read* at apply time — it
-renders every surface.)
+Repo-level files (`README.md`, `AGENTS.md`, `docs/`, `Brewfile`) are
+chezmoi-ignored and never install — edit and commit, nothing to apply.
 
-The test pyramid, color-system rules, and rollback are in
+The test pyramid and rollback are in
 [docs/developing.md](docs/developing.md), the maintainer's guide.
 
 ## Picking up from another device (SSH)
@@ -243,8 +207,8 @@ device use tmux outside the app, or `hc attach <terminal-id>` from a shell
 on the Mac. Pick one persistence layer per conversation, not both layered.
 
 Why this works from anywhere: the SSH session reads the same `~/.zshrc`
-as the desk terminal (same history, same prompt), and the prompt and pi's
-TUI use indexed colors from the *viewing* terminal's palette.
+as the desk terminal (same history, same prompt). The prompt's ANSI
+colors come from the viewing terminal's palette.
 
 Getting in: enable **Remote Login** (System Settings → General → Sharing);
 use Blink Shell or Termius on the phone; put both ends on
@@ -261,7 +225,7 @@ troubleshooting.
 |---|---|
 | Apply config changes | `chezmoi diff && chezmoi apply` |
 | Run the test suite | `scripts/smoke-test.sh` |
-| Change the shared palettes | edit `settings.toml` → `chezmoi apply` |
+| Change the terminal palette | Use the terminal app's settings |
 | Edit a file / open a project | `ttt <file>` / `ttt .` |
 | List / rejoin manual tmux sessions | `tmux ls` / `tmux a -t <name>` |
 | Herdr desktop / core terminal attach | Open Herdr / `hc attach <terminal-id>` — see [docs/herdr.md](docs/herdr.md) |
@@ -295,12 +259,6 @@ and is unavailable in unrelated projects; it points to AGENTS.md and
   [docs/developing.md](docs/developing.md#pi-self-bumps).
 - **Global skills** — edit `dot_agents/skills/`, then `chezmoi apply` and
   `/reload` in Pi. See [the skill guide](docs/pi.md#global-skills) for migration.
-- **Themes** — the mirror in `themes/` is a snapshot: upstream
-  iTerm2-Color-Schemes keeps adding schemes, and they work the moment you
-  run `scripts/themes-sync.sh` and type their name in `settings.toml`.
-  Re-run `chezmoi apply` so every surface re-renders. Hand-tuning a
-  palette? Never edit `themes/` (sync replaces it wholesale) — drop a
-  same-named file in `themes-local/` and the resolver reads it first.
 - **Herdr** — Homebrew installs `herdr-app`; first-launch onboarding installs
   core. Use the vendor app/core update UI thereafter. Its auto-updating cask
   is normally skipped by bulk `brew upgrade`. See [docs/herdr.md](docs/herdr.md).

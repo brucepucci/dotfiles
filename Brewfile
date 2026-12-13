@@ -57,9 +57,8 @@ brew "tmux"
 # The zsh prompt and lazygit use Nerd Font glyphs. Ghostty ships one as its
 # default face, but Terminal.app and iTerm2 do not — without setting the
 # font there by hand, glyphs show as placeholder boxes. Ghostty is the
-# terminal this setup standardizes on; the colors it renders come from
-# this repo's own theme mirror (themes/), so the app is NOT a
-# prerequisite for `chezmoi apply`.
+# terminal this setup installs by default, but the app is not required for
+# `chezmoi apply`.
 cask "font-jetbrains-mono-nerd-font"
 cask "ghostty"
 # The desktop Herdr is the only supported Herdr UI. Its herdr-core backend

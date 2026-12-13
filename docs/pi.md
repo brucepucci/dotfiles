@@ -12,7 +12,7 @@ The pieces, kept deliberately separate:
 | Piece | Where it lives | Managed? |
 |---|---|---|
 | The binary | Homebrew: `pi-coding-agent` (in the Brewfile; the formula wraps the npm package in its own keg and pulls `node`) | installed, not configured, by this repo |
-| Settings + themes | `dot_pi/agent/` → `~/.pi/agent/settings.json`, `~/.pi/agent/themes/dotfiles-{light,dark}.json` | **yes — chezmoi templates** |
+| Settings | `dot_pi/agent/settings.json.tmpl` → `~/.pi/agent/settings.json` | **yes — chezmoi template** |
 | Word-editing bindings | `dot_pi/agent/keybindings.json` → `~/.pi/agent/keybindings.json` | **yes — plain static file** |
 | Personal skills | `dot_agents/skills/` → `~/.agents/skills/` | **yes — plain files, explicit commands only** |
 | The chezmoi-runbook skill | `.agents/skills/chezmoi-runbook/SKILL.md` (`/skill:chezmoi-runbook`) | **repo-local only — never installed to HOME** |
@@ -47,7 +47,6 @@ targetless runs, and unlisted flags.
     "openai-codex/gpt-6.2-sol:high",
     "openai-codex/gpt-6.2-astra:high"
   ],
-  "theme": "dotfiles-light/dotfiles-dark",
   "packages": [
     "npm:@gotgenes/pi-permission-system",
     "npm:@tintinweb/pi-subagents",
@@ -56,10 +55,8 @@ targetless runs, and unlisted flags.
 }
 ```
 
-- `theme` renders the generated pair (`dotfiles-light/dotfiles-dark`) when
-  the mode is `system`, or the single matching theme when pinned. The
-  names are stable across theme swaps — changing `light_theme` in
-  `settings.toml` re-*generates* the same two filenames.
+- No theme is selected by the repo. Pi falls back to its own defaults;
+  apply removes the two old dotfiles theme files and leaves personal ones.
 - `lastChangelogVersion` is pi's own bookkeeping — it bumps itself on
   updates, so `chezmoi diff` shows that one field drifting after an
   upgrade. Harmless, like a lockfile drift. Because the file is
@@ -292,16 +289,8 @@ one-liner instead of a wrapped block:
   everything sits at a two-space indent — enough air that the block
   glyphs don't sit on the terminal border (the render is still
   width-independent).
-- ONE color for the whole block: the `text` role — the plain output-text
-  color, so the mark reads as the content it captions, not chrome. The
-  dotfiles themes map the role to the terminal's default foreground —
-  exactly the color pi renders assistant output in, on a light or dark
-  background alike. Roles only, the
-  same indexed slots the generated themes carry — the splash follows the
-  active dotfiles-{light,dark} theme and, through it, the viewing
-  terminal's palette, even over SSH. Styling happens at render time
-  against pi's live theme object, so an OS appearance flip re-tints it
-  mid-session.
+- The block uses Pi's `text` role, the same color as its output text. It
+  picks up appearance changes when Pi repaints.
 - The caption is snapshotted at install time — the model id and, for
   reasoning models only, the thinking level then in effect (pi's footer
   keeps tracking the live values; it spells a reasoning model's off as
@@ -310,9 +299,8 @@ one-liner instead of a wrapped block:
   splash is not expandable, so ctrl+o has nothing to reveal;
   `/builtin-header` brings the keybinding hints back and
   `/title-screen` re-installs the splash.
-- Guarded by `scripts/test-title-screen.mjs` (jiti-loaded like pi loads
-  it) and the smoke test's orphan-hex scan — the extension must never
-  carry a hardcoded hex.
+- The smoke test runs `scripts/test-title-screen.mjs` to check rendering
+  and session lifecycle.
 
 ## Keys and commands worth remembering
 

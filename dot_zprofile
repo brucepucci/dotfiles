@@ -9,7 +9,6 @@ elif [[ -x /usr/local/bin/brew ]]; then
   eval "$(/usr/local/bin/brew shellenv)"
 fi
 
-# Personal, machine-local scripts (not Homebrew-managed). delta-theme lives
-# here -- the appearance-aware delta wrapper used by git's pager and lazygit.
+# Personal executables such as ttt-editor (not Homebrew-managed).
 path+=(~/.local/bin)
 export PATH

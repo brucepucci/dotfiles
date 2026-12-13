@@ -23,8 +23,8 @@ cross-agent convention). The two should not drift apart; update both.
    the app's explicit first-launch **Install it for me** step. Ongoing
    app/core updates use the vendor UI. Apply never installs packages or
    backends. See [herdr.md](herdr.md).
-4. **Colors: render from the resolver.** Keep literal hex and theme names
-   out of managed files. See [theming.md](theming.md) for the smoke guard.
+4. **No repo-managed themes.** Set the palette in the viewing terminal.
+   The prompt uses ANSI slots; apps keep their defaults.
 5. **Secrets never go in this repo.** They live in `~/.zsh/secrets.zsh`.
 6. **Terminal environment, not fleet provisioning.** This repo owns shared
     outbound SSH aliases and offline config tests. The private
@@ -61,7 +61,7 @@ run its local scripts from that checkout. No global source change is needed.
 - `private_foo` → mode-0700 `~/.foo`. `private_dot_config` exists because
   `~/.config` is 0700; chezmoi preserves that.
 - `executable_foo` → the target gets the executable bit
-  (`dot_local/bin/executable_delta-theme.tmpl` → `~/.local/bin/delta-theme`).
+  (`dot_local/bin/executable_ttt-editor` → `~/.local/bin/ttt-editor`).
 - `foo.tmpl` → rendered through the template engine at apply time;
   everything else is copied verbatim.
 - **`.chezmoiignore` is NOT gitignore**: patterns match the *target* path,
@@ -71,11 +71,6 @@ run its local scripts from that checkout. No global source change is needed.
   `chezmoi add` don't need entries; the ignore list exists so an
   accidental `chezmoi add ~` can't sweep in secrets, history, and pi
   transcripts (all listed there).
-- `.chezmoidata`/`.chezmoiignore` aside, no settings travel through
-  chezmoi's data machinery: templates call
-  `scripts/theme.py` via the `output` function instead, which is
-  why `settings.toml` can sit at the repo root, editable, and never be
-  installed.
 
 ## Verifying changes: the test pyramid
 
@@ -85,8 +80,8 @@ the result the way real sessions do. It covers:
 
 - from-scratch apply; fresh login-shell behavior (prompt, shared HISTFILE,
   brew PATH, aliases); single-executable `EDITOR`/`VISUAL` for blocking `ttt`
-  (including filenames with spaces), with the Vim fallback; ttt's indexed
-  theme selection without rewriting other preferences or replacing symlinks
+  (including filenames with spaces), with the Vim fallback; one-time ttt
+  theme retirement without rewriting other preferences or replacing symlinks
   (including `~/.config`); exact Neovim cleanup without
   touching user files or runtime
 - the clipboard helpers (`clipcopy`/`clippaste`) — byte-exact round-trip
@@ -102,34 +97,24 @@ the result the way real sessions do. It covers:
 - secrets staying out; Ghostty config containing no shell settings but
   carrying the ssh-terminfo features line (see [ghostty.md](ghostty.md))
 - the prompt's git-marker spacing and blank-line rules
-- light/dark mode wiring (Ghostty theme line and the delta-theme wrapper
-  exercised with fake `defaults`/`delta` shims)
-- the color system end to end (names resolve from the committed mirror,
-  no orphan hexes, roles verbatim, pi rides the indexed slots)
+- no managed app theme selections; Git and lazygit use delta directly;
+  upgrade removes the old theme files without changing personal themes
 - the tmux config's shape (extended keys, clipboard, truecolor — file
   shape only, no tmux binary needed)
 - Pi launch with fake Pi and tmux shims: Pi runs directly with unchanged
   arguments, and the shell guard refuses self-updates of the Homebrew binary
 - Herdr desktop migration: the Brewfile selects cask `herdr-app`, not the
   legacy formula; no `herdr()` wrapper remains; fresh and upgrade applies
-  render telemetry off and app appearance/theme selection, remove the exact
+  render telemetry off without theme settings, remove old theme files and
   legacy config/Pi reporter, and preserve unrelated app keys, runtime/layout
-  state, themes, and core configuration. The after-apply hook owns only four
-  word-editing shortcuts in an existing app keys file; tests cover deferred
-  first launch, dry-run, idempotence, invalid JSON, permissions, and Pi's real
-  keybinding resolver when installed. Pi's keybindings file is managed.
-  Imports allowlist only settings and the two generated themes, never the
-  app keys file or whole themes directory.
-- Herdr theme rendering: system mode plus both pins; exact background,
-  foreground, cursor, selection background, and ANSI 0–15 parity with
-  Ghostty; custom/sparse themes and theme-swap regeneration.
-  Offline tests do not prove interactive core onboarding or live OSC 7501
-  reporting; verify those manually in the app
+  state, personal themes, and core configuration. The after-apply hook owns
+  only four word-editing shortcuts in an existing app keys file; tests cover
+  deferred first launch, dry-run, idempotence, invalid JSON, permissions, and
+  Pi's real keybinding resolver when installed. Only settings can be imported.
+  Verify core onboarding and live OSC 7501 reporting manually in the app.
 - the shell integrations' shape (fzf/autosuggestions/syntax-highlighting
   source after compinit; ghost text is indexed color 8;
   zsh-syntax-highlighting sourced LAST)
-- sparse custom themes emitting role hexes; pinned appearance changing
-  Pi and Herdr settings, not `~/.zshrc`
 - the project-local chezmoi-runbook skill: valid frontmatter, working links
   to AGENTS.md's verification section and this maintainer guide,
   no duplicated command blocks, and no installation under HOME; when pi is
@@ -158,16 +143,10 @@ the result the way real sessions do. It covers:
   compact narrow fallback, width independence, the section-header role),
   caption variants pi can actually produce, re-install on every
   session_start reason (pi resets extension UI on each rebind), and the
-  tui-only command guards — plus the orphan-hex scan now covers both pi
-  extensions (no hardcoded colors)
+  tui-only command guards.
 
-CI runs tier 1 on `macos-latest` with no Ghostty installed — the theme
-mirror is committed in the repo, so a green run
-there is the standing proof that apply needs no Ghostty. (The resolver's
-palette input is the mirror and nothing else — tier 1 guards that
-behaviorally by resolving with themes/ absent — but the runner still has
-network, so "the theme resolver reads no network" is a property of the code,
-not something CI enforces. Public Git and npx invocations fail the test.)
+CI runs tier 1 on `macos-latest` without Ghostty. Public Git and npx
+invocations fail the test.
 
 **Tier 2 — a real macOS VM, for big changes** (new-machine runs, GUI apps,
 `brew bundle` itself):
@@ -194,32 +173,18 @@ able to read why each line exists.
 ### Herdr desktop/core changes
 
 Use [herdr.md](herdr.md) for installation and legacy TUI migration. Manage
-`~/.config/herdr-app/settings.json` (telemetry off + appearance/theme pair)
-and exactly `themes/dotfiles-{light,dark}.json`. Both native themes use the
-same resolved terminal palettes as Ghostty, with Herdr deriving the UI.
-`settings.toml` remains the single appearance input. Keep app keys, other
-themes, core config, and runtime/layout state unmanaged; never allowlist the
-whole themes directory. GUI preference writes are replaced by apply; fold
-preferences worth keeping into the template deliberately. Layout-local
-theme/color overrides can take precedence: use the default main layout to
-follow repo themes, preserving geometry and runtime state. Core's default
+`~/.config/herdr-app/settings.json` (telemetry off only). Keep app keys,
+themes, core config, and runtime/layout state unmanaged. GUI writes to the
+managed settings file can be replaced by apply. Core's default
 login shell is sufficient. Run Pi directly in a core terminal: tmux blocks
 Pi's native OSC 7501 handshake and status reports. No legacy state extension
 is needed.
 
 Migration stops the old daemon only after the user has checked and finished
-live sessions, then explicitly uninstalls the old formula. Apply only removes
-`~/.config/herdr/config.toml` and the legacy Pi reporter; it never stops
-services, uninstalls software, or deletes runtime directories. App closing
+live sessions, then explicitly uninstalls the old formula. Apply removes the
+legacy TUI config, Pi reporter, and old dotfiles themes; it never stops services,
+uninstalls software, or deletes runtime directories. App closing
 leaves core terminals alive; reboot recovery restores kept shells, not agents.
-
-### Change how things look
-Edit `settings.toml` at the repo root (theme names are the file names of
-the committed mirror in `themes/` — browse
-[iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes)'
-README gallery; `scripts/themes-sync.sh` refreshes the mirror), then
-`chezmoi diff && chezmoi apply`. Never edit a generated
-file — theming.md lists which files are artifacts.
 
 ### Add a secret
 Add a variable to `~/.zsh/secrets.zsh` (unmanaged; template:
@@ -310,28 +275,6 @@ or installation is needed for the local skill.
 ### Keep the docs honest
 Repo docs (`docs/`) are ignored by chezmoi. When behavior changes, update
 its tool guide and any affected verification steps.
-
-## The color system, contributor edition
-
-The one-look-everywhere property is enforced, not hoped for. For details
-see [theming.md](theming.md). Contributor-facing summary:
-
-- `settings.toml` is the only appearance input; `scripts/theme.py`
-  resolves names against the committed mirror in `themes/` at apply time
-  (rooted in iTerm2-Color-Schemes, refreshed by
-  `scripts/themes-sync.sh`) — no network, no Ghostty install needed.
-  New themes work by syncing the mirror and typing their name.
-- Herdr desktop themes map the same resolved background, foreground,
-  cursor, selection background, and ANSI 0–15 as Ghostty; Herdr derives its
-  UI from them. System mode omits `appearance` for live OS following;
-  pinned modes set it explicitly. No independent palette/theme input.
-- New SSH-facing surfaces follow the SSH rule: render in terminal-indexed colors
-  (0–15) so the *viewing* terminal resolves them; the xterm cube (16–255)
-  only for shades every terminal renders identically; live hexes only
-  where the cube has no honest match (and the smoke test must learn about
-  them).
-- The smoke test's color-system step is the drift guard. If you add a
-  rendered surface, extend it.
 
 ## Rollback
 
