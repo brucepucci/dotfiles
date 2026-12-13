@@ -72,13 +72,14 @@ dot_tmux.conf              # tmux, minimal on purpose: pi's extended-keys
                             # scrollback. Detach/reattach only --
                             # local window management stays Ghostty's job
 private_dot_zsh/secrets.example.zsh   # template for ~/.zsh/secrets.zsh
+private_dot_config/ttt/modify_private_settings.json # pin built-in Ukiyo-e only
 run_once_before_91-retire-ttt-theme.sh.tmpl # one-time removal of legacy ttt theme/selection
 private_dot_config/zsh/ps1.zsh       # the prompt (git state, duration, exit
                             # code); fully indexed colors 0-15 -- static, follows
                             # whatever theme the terminal runs
-private_dot_config/ghostty/config # SSH terminfo only, no shell settings;
+private_dot_config/ghostty/config # Cursor Light/Vague + SSH terminfo, no shell settings;
                             # SSH never forwards the bundle's TERMINFO
-private_dot_config/herdr-app/settings.json # telemetry off;
+private_dot_config/herdr-app/settings.json # telemetry off, Paper/Ink;
                             # four word keys patched by the after-apply hook;
                             # other keys/core config/runtime remain unmanaged;
                             # cask herdr-app + explicit core onboarding
@@ -120,8 +121,8 @@ shell env lines there. History is one shared file, `~/.zsh_history`.
 
 **Herdr: desktop + core only.** Homebrew installs `herdr-app`; explicit
 first-launch onboarding installs core (no formula). Vendor UI owns ongoing
-app/core updates. Manage telemetry off; allow only the settings file to
-be imported, not app keys, layouts, or themes.
+app/core updates. Manage telemetry off and the built-in Paper/Ink pair;
+allow only the settings file to be imported, not app keys, layouts, or themes.
 An after-apply hook reconciles only four word-editing shortcuts in an existing
 Herdr keys.json; other keys, core config, and runtime/layout geometry stay
 unmanaged. On a fresh machine, open Herdr once, then apply again to patch its
@@ -144,14 +145,16 @@ committed. `/login` also supports Z.ai as an alternative to the environment
 variable.
 
 **Editor: ttt.** Use `ttt-editor` as a single executable for callers that
-must wait. Keep its configuration unmanaged. The one-time migration
-removes only the old dotfiles theme and selection, refusing symlinked paths.
+must wait. Manage only the `theme` setting, pinned to the built-in `ukiyo-e`.
+The one-time migration removes the old dotfiles theme and selection. Neither
+operation rewrites other settings or follows symlinked paths.
 Apply retires only the exact Neovim paths formerly shipped here. For
 installation, migration, and local/SSH checks, read [docs/ttt.md](docs/ttt.md).
 
-**Colors: no repo-managed themes.** Set the palette in the viewing terminal
-(in Rex, when using Rex). The prompt uses ANSI slots; apps keep their defaults
-and can emit their own true colors. `.chezmoiremove` retires only the exact
+**Colors: no shared theme system.** Set the palette in the viewing terminal
+(in Rex, when using Rex). The prompt uses ANSI slots. Built-in themes are
+selected for Ghostty (Cursor Light/Vague), Herdr (Paper/Ink), and ttt (Ukiyo-e).
+`.chezmoiremove` retires only the exact
 old theme files and delta wrapper; leave personal themes and runtime alone.
 For Pi's settings writes, see [pi self-bumps](docs/developing.md#pi-self-bumps).
 

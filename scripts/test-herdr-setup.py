@@ -25,7 +25,7 @@ word_keys = {
 
 def check_settings(home):
     actual = json.loads((home / ".config/herdr-app/settings.json").read_text())
-    assert actual == {"telemetry": False}, ("Herdr settings", actual)
+    assert actual == {"telemetry": False, "theme": {"light": "paper", "dark": "ink"}}, actual
     assert all(not (home / path).exists() for path in retired_themes)
 
 
@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix="herdr-setup-") as tmp:
         assert result.returncode == 0 or refused, (args, result.stdout, result.stderr)
         return result.stdout
 
-    # Fresh installs manage telemetry, not appearance or core payloads.
+    # Fresh installs select built-in themes, without forcing light or dark.
     run("apply")
     check_settings(home)
     assert not (home / ".config/herdr").exists()

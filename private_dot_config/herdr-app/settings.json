@@ -1,3 +1,7 @@
 {
-  "telemetry": false
+  "telemetry": false,
+  "theme": {
+    "light": "paper",
+    "dark": "ink"
+  }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the one-time ttt theme migration in disposable homes."""
+"""Check ttt theme migration and pinned settings in disposable homes."""
 from pathlib import Path
 import shutil
 import stat
@@ -11,12 +11,14 @@ hook = "run_once_before_91-retire-ttt-theme.sh.tmpl"
 with tempfile.TemporaryDirectory(prefix="ttt-theme-") as tmp:
     root = Path(tmp)
     source = root / "source"
+    config = root / "config/chezmoi.toml"
+    config.parent.mkdir()
     source.mkdir()
     for name in (".chezmoiignore", hook):
         shutil.copyfile(repo / name, source / name)
 
     def command(home, *args):
-        return ["chezmoi", "--config", str(root / "chezmoi.toml"), "--source", str(source),
+        return ["chezmoi", "--config", str(config), "--source", str(source),
                 "--destination", str(home), "--persistent-state", str(home.with_suffix(".db")), *args]
 
     def run(home, *args, error=None):
@@ -80,10 +82,33 @@ with tempfile.TemporaryDirectory(prefix="ttt-theme-") as tmp:
         path.unlink()
         moved.rename(path)
         assert settings.read_bytes() == b"{" + old + b"}" and retired.read_text() == "old theme\n"
+    (source / "private_dot_config").mkdir()
     run(home, "add", str(ttt))
     for path in (settings, retired):
         result = subprocess.run(command(home, "add", str(path)), capture_output=True, text=True)
         assert result.returncode == 0 or "ignoring" in result.stderr, result.stderr
-    assert not (source / "private_dot_config").exists(), "ttt preferences were imported"
+    imported = {p for p in source.rglob("*") if p.is_file() and p.name != ".keep"}
+    assert imported == {source / ".chezmoiignore", source / hook}, imported
 
-print("PASS: ttt retirement, byte preservation, one-time behavior, symlinks, and import boundary")
+    modifier = Path("private_dot_config/ttt/modify_private_settings.json")
+    (source / modifier.parent).mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(repo / modifier, source / modifier)
+    for i, (before, after) in enumerate([
+        (b'{"theme":"dotfiles",' + extra + b'}\r\n', b'{"theme": "ukiyo-e",' + extra + b'}\r\n'),
+        (custom, custom.replace(b'"personal"', b'"ukiyo-e"')),
+    ]):
+        home = root / f"pinned-{i}"
+        settings = home / ".config/ttt/settings.json"
+        retired = settings.parent / "themes/dotfiles.json"
+        retired.parent.mkdir(parents=True)
+        settings.write_bytes(before)
+        retired.write_text("old theme\n")
+        for _ in range(2):
+            run(home, "apply")
+            assert settings.read_bytes() == after and not retired.exists()
+        run(home, "add", str(settings))
+        run(home, "re-add", str(settings.parent))
+        assert (source / modifier).read_bytes() == (repo / modifier).read_bytes()
+        assert {p for p in source.rglob("*") if p.is_file() and p.name != ".keep"} == {*imported, source / modifier}
+
+print("PASS: ttt Ukiyo-e pin, retirement, byte preservation, symlinks, and import boundary")

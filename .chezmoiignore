@@ -65,10 +65,21 @@ docs/
 .config/herdr
 .config/nvim
 
-# ttt owns its settings, themes, and editor state. The one-time migration
-# checks its own paths before touching the retired theme.
-.config/ttt
+# Manage only the theme key in ttt's settings without importing the file.
+# Don't replace or follow symlinks, even on an apply with scripts excluded.
+{{- range $path, $type := dict ".config" "dir" ".config/ttt" "dir" ".config/ttt/settings.json" "file" }}
+  {{- $target := joinPath $.chezmoi.destDir $path }}
+  {{- with lstat $target }}
+    {{- if ne .type $type }}
+      {{- fail (printf "ttt: %s is a %s; expected %s" $target .type $type) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
 .config/ttt/**
+!.config/ttt
+{{ if and (ne .chezmoi.command "add") (ne .chezmoi.command "re-add") }}
+!.config/ttt/settings.json
+{{ end }}
 
 # Same idea for the pi coding agent (~/.pi/agent/): auth.json (written by
 # /login) holds a copy of the Z.ai API key and is a SECRET, models-store.json

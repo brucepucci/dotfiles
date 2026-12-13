@@ -53,7 +53,7 @@
 #      pbcopy/pbpaste shims so a run on the developer's own Mac never
 #      touches the real clipboard
 #  21. ttt: choose a blocking editor with deterministic PATH fixtures;
-#      retire the old ttt theme and selection without changing other preferences;
+#      pin built-in Ukiyo-e and retire the old theme without changing other preferences;
 #      retire only shipped Neovim files, not user config or runtime
 #
 #  22. the former global runbook, retired code review skill and update extension:
@@ -160,7 +160,13 @@ if grep -Eq '^brew "(neovim|tree-sitter-cli|lua-language-server|ruff|pyright|ipy
   die "Brewfile still declares a dependency from the retired editor stack"
 fi
 [[ ! -e "$NEWHOME/.config/nvim" ]] || die "fresh apply installed Neovim config"
-[[ ! -e "$NEWHOME/.config/ttt" ]] || die "fresh apply installed ttt settings"
+python3 - "$NEWHOME/.config/ttt/settings.json" <<'PY'
+import json, sys
+from pathlib import Path
+settings = Path(sys.argv[1])
+assert json.loads(settings.read_bytes()) == {"theme": "ukiyo-e"}
+assert not (settings.parent / "themes").exists()
+PY
 python3 "$SOURCE/scripts/test-ttt-theme-retirement.py"
 legacy_editor_files=(.config/nvim/init.lua .config/nvim/lazy-lock.json
   .config/nvim/docs/keymaps.md .config/nvim/lua/bruce/core/theming.lua)
@@ -246,9 +252,11 @@ grep -qF 'shell-integration-features = ssh-env,ssh-terminfo' \
   || die "ghostty config lost the ssh terminfo features line"
 ok "ssh terminfo features line present"
 
-step "app appearance defaults and exact retirement on upgrade"
-! grep -Eq '^[[:space:]]*(theme|palette)[[:space:]]*=' "$NEWHOME/.config/ghostty/config" \
-  || die "Ghostty selects an appearance"
+step "app appearance and exact retirement on upgrade"
+grep -Fxq 'theme = light:Cursor Light,dark:Vague' "$NEWHOME/.config/ghostty/config" \
+  || die "Ghostty must follow system appearance with the built-in theme pair"
+! grep -Eq '^[[:space:]]*palette[[:space:]]*=' "$NEWHOME/.config/ghostty/config" \
+  || die "Ghostty overrides its built-in palette"
 ! grep -Eq '"theme"[[:space:]]*:' "$NEWHOME/.pi/agent/settings.json" \
   || die "Pi selects a theme"
 [[ "$(git config --file "$NEWHOME/.gitconfig" --get core.pager)" == delta ]] \
@@ -285,7 +293,7 @@ chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
 grep -Fxq 'leave alone' "$WORK/linked-themes/dotfiles-light" || die "upgrade removed a linked theme"
 grep -Fxq 'leave alone' "$NEWHOME/.pi/agent/themes/dotfiles-dark.json/personal" \
   || die "upgrade removed a directory at a retired name"
-ok "app defaults in use; old theme files removed without touching personal themes"
+ok "appearance settings verified; old theme files removed without touching personal themes"
 
 step "Pi extensions and local executable PATH"
 # pi extensions: installed, and their unit harnesses pass (pure helpers +
@@ -621,7 +629,7 @@ fresh_zsh '(( ! ${+functions[herdr]} ))' >/dev/null \
   || die "legacy herdr shell wrapper still defined"
 python3 "$SOURCE/scripts/test-herdr-setup.py" "$NEWHOME" \
   || die "desktop Herdr setup harness failed"
-ok "desktop cask + telemetry off; word keys match Pi;
+ok "desktop cask, telemetry off, Paper/Ink theme pair, word keys match Pi;
     upgrade preserves unrelated keys/runtime data; imports exclude app/core state"
 
 step "chezmoi-runbook skill: project-local, linked to the live runbook"

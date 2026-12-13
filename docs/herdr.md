@@ -35,8 +35,9 @@ Create a terminal in the app, change to a project, and run `pi`.
 ## Managed boundary
 
 `private_dot_config/herdr-app/settings.json` installs
-`~/.config/herdr-app/settings.json` with only `{"telemetry": false}`.
-The repo does not select an appearance or theme.
+`~/.config/herdr-app/settings.json` with telemetry off and the built-in
+**Paper** (light) and **Ink** (dark) themes. Herdr follows macOS appearance;
+layout or theme-picker overrides take precedence over this app-wide default.
 
 The app can rewrite this file when preferences such as zoom change.
 Apply restores the repo's version; fold GUI preferences you want to keep
@@ -76,8 +77,9 @@ executes it.
 ## Retired themes
 
 Apply removes the two old dotfiles theme files, not layout state. If a
-layout still references one of those names, choose a built-in theme in
-Herdr's picker. Do not reset layout state just to change its colors.
+layout still references one of those names, select Paper or Ink in Herdr's
+picker for the corresponding appearance. Do not reset layout state just to
+change its colors.
 
 ## pi inside Herdr
 

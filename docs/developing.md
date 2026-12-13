@@ -23,8 +23,9 @@ cross-agent convention). The two should not drift apart; update both.
    the app's explicit first-launch **Install it for me** step. Ongoing
    app/core updates use the vendor UI. Apply never installs packages or
    backends. See [herdr.md](herdr.md).
-4. **No repo-managed themes.** Set the palette in the viewing terminal.
-   The prompt uses ANSI slots; apps keep their defaults.
+4. **No shared theme system.** Set the palette in the viewing terminal.
+   The prompt uses ANSI slots. Ghostty, Herdr, and ttt select built-in themes
+   rather than generating or sharing palettes.
 5. **Secrets never go in this repo.** They live in `~/.zsh/secrets.zsh`.
 6. **Terminal environment, not fleet provisioning.** This repo owns shared
     outbound SSH aliases and offline config tests. The private
@@ -80,9 +81,9 @@ the result the way real sessions do. It covers:
 
 - from-scratch apply; fresh login-shell behavior (prompt, shared HISTFILE,
   brew PATH, aliases); single-executable `EDITOR`/`VISUAL` for blocking `ttt`
-  (including filenames with spaces), with the Vim fallback; one-time ttt
-  theme retirement without rewriting other preferences or replacing symlinks
-  (including `~/.config`); exact Neovim cleanup without
+  (including filenames with spaces), with the Vim fallback; ttt Ukiyo-e pin
+  and one-time theme retirement without rewriting other preferences or
+  replacing symlinks (including `~/.config`); exact Neovim cleanup without
   touching user files or runtime
 - the clipboard helpers (`clipcopy`/`clippaste`) — byte-exact round-trip
   through fake pbcopy/pbpaste shims, with the usage-error, directory,
@@ -97,15 +98,15 @@ the result the way real sessions do. It covers:
 - secrets staying out; Ghostty config containing no shell settings but
   carrying the ssh-terminfo features line (see [ghostty.md](ghostty.md))
 - the prompt's git-marker spacing and blank-line rules
-- no managed app theme selections; Git and lazygit use delta directly;
-  upgrade removes the old theme files without changing personal themes
+- Ghostty follows macOS with two built-in themes; Pi and delta keep their
+  default appearance; upgrades retire old files without changing personal themes
 - the tmux config's shape (extended keys, clipboard, truecolor — file
   shape only, no tmux binary needed)
 - Pi launch with fake Pi and tmux shims: Pi runs directly with unchanged
   arguments, and the shell guard refuses self-updates of the Homebrew binary
 - Herdr desktop migration: the Brewfile selects cask `herdr-app`, not the
   legacy formula; no `herdr()` wrapper remains; fresh and upgrade applies
-  render telemetry off without theme settings, remove old theme files and
+  render telemetry off and select built-in Paper/Ink, remove old theme files and
   legacy config/Pi reporter, and preserve unrelated app keys, runtime/layout
   state, personal themes, and core configuration. The after-apply hook owns
   only four word-editing shortcuts in an existing app keys file; tests cover
@@ -173,7 +174,8 @@ able to read why each line exists.
 ### Herdr desktop/core changes
 
 Use [herdr.md](herdr.md) for installation and legacy TUI migration. Manage
-`~/.config/herdr-app/settings.json` (telemetry off only). Keep app keys,
+`~/.config/herdr-app/settings.json` (telemetry off and built-in Paper/Ink).
+Keep app keys,
 themes, core config, and runtime/layout state unmanaged. GUI writes to the
 managed settings file can be replaced by apply. Core's default
 login shell is sufficient. Run Pi directly in a core terminal: tmux blocks

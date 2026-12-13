@@ -1,9 +1,15 @@
 # Ghostty — the terminal
 
-The repo manages only [SSH terminfo integration](#ssh) in
-`private_dot_config/ghostty/config` → `~/.config/ghostty/config`. The file
-sets no theme or shell preferences. The shared shell config lives in
-[`.zshrc` and `.zprofile`](zsh.md).
+The repo manages [appearance](#appearance) and [SSH terminfo integration](#ssh)
+in `private_dot_config/ghostty/config` → `~/.config/ghostty/config`. The shared
+shell config lives in [`.zshrc` and `.zprofile`](zsh.md).
+
+## Appearance
+
+Ghostty follows macOS appearance: built-in **Cursor Light** in light mode
+and **Vague** in dark mode. They approximate Rex's Newsprint Fog and
+Charcoal Atelier without copying or generating any palette files. Reload
+Ghostty's configuration after applying the change.
 
 ## Why the XDG path
 

@@ -20,20 +20,23 @@ requires its temporary file to be edited in place, but ttt replaces it on save.
 
 ## Appearance
 
-The repo no longer manages ttt settings or themes. On upgrade, a one-time
-hook removes `~/.config/ttt/themes/dotfiles.json` and clears the top-level
-`theme` setting only if it still names `dotfiles`. It keeps other settings
-and personal themes and does not create settings on fresh installs. Back up
-any local edits to the retired theme before applying.
+Chezmoi pins only the top-level `theme` setting to ttt's built-in **Ukiyo-e**
+(`ukiyo-e`). This stays selected in both light and dark mode; Rex's theme
+switching is independent. Other settings and personal theme files stay
+unmanaged. Selecting a different theme in ttt lasts until the next apply.
 
-`chezmoi diff` shows the hook, not the resulting settings patch. To see
-what it would do from the repo root without modifying files, run:
+On upgrade, a one-time hook removes `~/.config/ttt/themes/dotfiles.json`
+and clears its legacy selection before the pin is applied. Back up any
+local edits to the retired theme before applying.
+
+`chezmoi diff` shows the pin and the migration hook, but not the hook's
+planned actions. To preview the hook separately from the repo root, run:
 
 ```sh
 chezmoi --source="$PWD" execute-template < run_once_before_91-retire-ttt-theme.sh.tmpl | sh -s -- --preview
 ```
 
-The hook refuses symlinks on the migration paths and leaves malformed
+The pin and migration refuse symlinked settings paths and leave malformed
 settings untouched. After applying, open a new ttt session or run **Reload
 Settings** in an existing one.
 

@@ -5,8 +5,8 @@
 # Ghostty reads both, and it MERGES them when both exist — keep only this
 # one so there is a single source.
 #
-# Only SSH terminal plumbing is managed here. The shared shell config
-# lives in ~/.zshrc and ~/.zprofile.
+# Approximate Rex's Newsprint Fog and Charcoal Atelier with bundled themes.
+theme = light:Cursor Light,dark:Vague
 
 # --- SSH terminfo ------------------------------------------------------------
 # Ghostty announces itself as TERM=xterm-ghostty, but that terminfo entry

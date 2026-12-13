@@ -46,10 +46,10 @@ The decisions, so future-you doesn't have to re-derive them:
 - **macOS only, no cross-platform machinery.** Anything that only makes
   sense on another OS doesn't belong here — that surface was removed once
   and shouldn't come back.
-- **No repo-managed themes.** Pick the terminal palette in the terminal
+- **No shared theme system.** Pick the terminal palette in the terminal
   itself (in Rex, if that's what you're using). Indexed ANSI colors, such as
-  those in the zsh prompt, follow that palette. Apps use their own defaults
-  and may still emit true colors independently of the terminal.
+  those in the zsh prompt, follow that palette. The repo selects built-in
+  themes for Ghostty (Cursor Light/Vague), Herdr (Paper/Ink), and ttt (Ukiyo-e).
 - **Secrets never enter the repo.** `~/.zsh/secrets.zsh` (unmanaged,
   listed in `.chezmoiignore`) holds the keys; pi's `auth.json` and session
   transcripts are unmanaged too.
@@ -124,10 +124,11 @@ an edit in this repo plus `chezmoi apply`.
 |---|---|---|
 | `~/.zshrc`, `~/.zprofile`, `~/.config/zsh/ps1.zsh` | The shell — every terminal, every SSH session | [zsh.md](docs/zsh.md) |
 | `~/.local/bin/ttt-editor` | Blocking ttt launcher for `EDITOR` and `VISUAL` | [ttt.md](docs/ttt.md) |
-| `~/.config/ghostty/config` | SSH terminfo auto-install; no theme or shell settings | [ghostty.md](docs/ghostty.md) |
+| `~/.config/ttt/settings.json` (`theme` only) | Pins ttt to its built-in Ukiyo-e theme | [ttt.md](docs/ttt.md#appearance) |
+| `~/.config/ghostty/config` | Cursor Light/Vague follows macOS; SSH terminfo auto-install; no shell settings | [ghostty.md](docs/ghostty.md) |
 | `~/.tmux.conf` | Detachable sessions: pi's extended-keys, OSC 52 clipboard, truecolor | [tmux.md](docs/tmux.md) |
 | `~/.ssh/hosts.conf` | Shared outbound aliases and canonical host-key names; no credentials or server authorization | [ssh.md](docs/ssh.md) |
-| `~/.config/herdr-app/settings.json` | Herdr telemetry off; four word keys patched on apply, other keys/core/runtime unmanaged | [herdr.md](docs/herdr.md) |
+| `~/.config/herdr-app/settings.json` | Herdr telemetry off and Paper/Ink themes; four word keys patched on apply, other keys/core/runtime unmanaged | [herdr.md](docs/herdr.md) |
 | `~/.gitconfig`, `~/.config/git/ignore` | Identity, delta pager, zdiff3 conflicts | [git.md](docs/git.md) |
 | `~/.config/lazygit/config.yml` | delta as lazygit's diff renderer | [git.md](docs/git.md) |
 | `~/.pi/agent/settings.json`, `keybindings.json`, `extensions/` | pi's settings, word-editing bindings, managed extensions, and permission-system policy | [pi.md](docs/pi.md) |
