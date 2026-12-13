@@ -18,36 +18,16 @@
 #   8. exactly one blank line lands between command output and the next
 #      prompt -- and none before the first prompt, on empty prompts, or
 #      after `clear`
-#   9. the light/dark mode wiring: ghostty's theme line (pair when
-#      theme = "system", single when pinned), and the delta-theme
-#      wrapper (exercised with fake `defaults`/`delta` shims,
-#      so no GUI toggling is required)
-#  10. the color system: the chosen theme names resolve from the
-#      vendored mirror in themes/ (via the same script the templates
-#      call), no rendered output carries a hex the themes don't define,
-#      and pi's themes ride the viewing terminal's indexed slots
-#      (bg/fg/accents/grey on 0-15 and defaults, shades on the fixed
-#      xterm cube) so SSH'd pi
-#      follows the terminal you are looking at -- only the two tool
-#      tints remain live hexes
-#  11. the tmux config renders with pi's requirements intact: extended
-#      keys (Shift+Enter survives the tmux layer), OSC 52 clipboard,
-#      truecolor passthrough, mouse-wheel copy-mode scrollback, status-bar
-#      window separator — file-shape only; no tmux binary needed
+#   9. app appearance defaults and exact retirement of old managed themes
+#  11. tmux is no longer installed or managed; existing configs survive upgrade
 #  12. pi runs directly with unchanged arguments, even with the retired
 #      force-wrap override set; the Homebrew self-update guard still runs
-#  13. desktop Herdr: app cask + resolver-generated palettes; system/light/
-#      dark appearance, sparse/custom theme regeneration, legacy retirement,
+#  13. desktop Herdr: app cask, telemetry off, word keys, legacy retirement,
 #      runtime preservation and import boundaries (no app/core needed)
 #  14. the shell integrations' shape: fzf + autosuggestions + syntax
 #      highlighting blocks render after compinit, ghost text uses indexed
 #      color 8 (no hex), and zsh-syntax-highlighting is the LAST source in
 #      ~/.zshrc -- the absent-formula branch is what CI exercises live
-#  15. sparse custom themes: a palette slot the theme never set defaults
-#      to the background -- pi must emit the role's hex, not ride the slot
-#      index (which could show an unrelated color in the viewing terminal)
-#  16. pinned dark mode: Pi gets the single theme, Herdr pins its appearance,
-#      and ~/.zshrc stays identical
 #  18. the suggestion keys: ctrl+enter runs the suggestion as-is,
 #      ctrl+option+enter accepts without running (ghostty's
 #      modifyOtherKeys csi bytes, plus csi-u twins for tmux
@@ -70,7 +50,7 @@
 #      pbcopy/pbpaste shims so a run on the developer's own Mac never
 #      touches the real clipboard
 #  21. ttt: choose a blocking editor with deterministic PATH fixtures;
-#      select an ANSI theme without changing other preferences or replacing links;
+#      pin built-in Ukiyo-e and retire the old theme without changing other preferences;
 #      retire only shipped Neovim files, not user config or runtime
 #
 #  22. the former global runbook, retired code review skill and update extension:
@@ -126,13 +106,8 @@ chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
   || die "chezmoi file diff is not empty after apply"
 for f in .zshrc .zprofile .config/zsh/ps1.zsh \
          .config/zsh-ghostty/.zshenv .config/ghostty/config \
-         .config/ghostty/themes/dotfiles-light \
-         .config/ghostty/themes/dotfiles-dark \
          .config/herdr-app/settings.json \
-         .config/herdr-app/themes/dotfiles-light.json \
-         .config/herdr-app/themes/dotfiles-dark.json \
-         .config/ttt/settings.json .config/ttt/themes/dotfiles.json \
-         .zsh/secrets.example.zsh .tmux.conf; do
+         .zsh/secrets.example.zsh; do
   [[ -f "$NEWHOME/$f" ]] || die "missing $f"
 done
 # The gitconfig renders gh's credential helper when gh is on the applying
@@ -150,30 +125,27 @@ else
   grep -q 'auth git-credential' "$NEWHOME/.gitconfig" \
     && die "~/.gitconfig: gh absent but a credential helper rendered anyway"
 fi
-# tmux.conf carries pi's documented requirements plus truecolor.
-# Checked by shape so CI needs no tmux binary.
-grep -q '^set -g extended-keys on$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: extended-keys off -- pi Shift+Enter breaks under tmux"
-grep -q '^set -g extended-keys-format csi-u$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: extended-keys-format must be csi-u (tmux >= 3.5)"
-grep -q '^set -g set-clipboard on$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: OSC 52 clipboard off -- yanks never reach remote clients"
-grep -qF "set -ga terminal-overrides ',*:RGB'" "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: no truecolor passthrough"
-grep -q '^set -g mouse on$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: mouse off -- the wheel arrives as arrow keys; no scrollback under tmux"
-grep -q '^set -g history-limit 10000$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: history-limit not 10000 -- the 2000 default truncates pi sessions"
-grep -qF "set -g window-status-format ' | #I:#W#{?window_flags,#{window_flags}, }'" \
-  "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: window list blends into the session name -- chezmoi-2 + 0 scans as chezmoi-20"
-grep -qF "set -g window-status-current-format ' | #I:#W#{?window_flags,#{window_flags}, }'" \
-  "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: current-window entry lacks the separator -- session name blends into the window index"
 [[ ! -e "$NEWHOME/.zsh/secrets.zsh" ]] || die "~/.zsh/secrets.zsh was applied"
 ok "full tree rendered, diff empty, no secrets applied"
 
-step "editor migration: ttt theme selection and exact retirement on upgrade"
+step "existing tmux configuration stays unmanaged"
+! grep -Eq '^brew "tmux"' "$SOURCE/Brewfile" || die "Brewfile still installs tmux"
+[[ ! -e "$NEWHOME/.tmux.conf" && ! -e "$NEWHOME/.config/tmux" ]] \
+  || die "fresh apply installed tmux configuration"
+mkdir "$WORK/former-tmux-source"
+printf '%s\n' 'set -g extended-keys on' > "$WORK/former-tmux-source/dot_tmux.conf"
+chezmoi --source "$WORK/former-tmux-source" --destination "$NEWHOME" apply
+mkdir -p "$NEWHOME/.config/tmux"
+printf '%s\n' 'set -g mouse on' > "$WORK/personal-tmux.conf"
+cp "$WORK/personal-tmux.conf" "$NEWHOME/.config/tmux/tmux.conf"
+chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
+cmp -s "$WORK/former-tmux-source/dot_tmux.conf" "$NEWHOME/.tmux.conf" \
+  || die "apply changed the formerly managed tmux config"
+cmp -s "$WORK/personal-tmux.conf" "$NEWHOME/.config/tmux/tmux.conf" \
+  || die "apply changed the user-owned tmux config"
+ok "no fresh setup; both existing tmux configs preserved"
+
+step "editor migration: exact retirement on upgrade"
 grep -qx 'tap "eugenioenko/ttt"' "$SOURCE/Brewfile" \
   || die "Brewfile is missing the official ttt tap"
 grep -q '^brew "eugenioenko/ttt/ttt"' "$SOURCE/Brewfile" \
@@ -182,24 +154,14 @@ if grep -Eq '^brew "(neovim|tree-sitter-cli|lua-language-server|ruff|pyright|ipy
   die "Brewfile still declares a dependency from the retired editor stack"
 fi
 [[ ! -e "$NEWHOME/.config/nvim" ]] || die "fresh apply installed Neovim config"
-TTT_SETTINGS="$NEWHOME/.config/ttt/settings.json"
-python3 - "$TTT_SETTINGS" <<'PY'
+python3 - "$NEWHOME/.config/ttt/settings.json" <<'PY'
 import json, sys
 from pathlib import Path
 settings = Path(sys.argv[1])
-assert json.loads(settings.read_text()) == {'theme': 'dotfiles'}, 'fresh ttt settings must only select the theme'
-theme = json.loads((settings.parent / 'themes/dotfiles.json').read_text())
-assert theme['default'] == {'fg': '', 'bg': ''}, 'ttt must use the viewing terminal defaults'
-ansi = {'', 'default', 'black', 'maroon', 'green', 'olive', 'navy', 'purple', 'teal',
-        'silver', 'gray', 'red', 'lime', 'yellow', 'blue', 'fuchsia', 'aqua', 'white'}
-def check_colors(styles):
-    for key, value in styles.items():
-        if key in {'fg', 'bg'}:
-            assert value in ansi, f'ttt color {value!r} is not a terminal palette slot'
-        elif isinstance(value, dict):
-            check_colors(value)
-check_colors(theme)
+assert json.loads(settings.read_bytes()) == {"theme": "ukiyo-e"}
+assert not (settings.parent / "themes").exists()
 PY
+python3 "$SOURCE/scripts/test-ttt-theme-retirement.py"
 legacy_editor_files=(.config/nvim/init.lua .config/nvim/lazy-lock.json
   .config/nvim/docs/keymaps.md .config/nvim/lua/bruce/core/theming.lua)
 kept_editor_files=(.config/ttt/keybindings.json .config/ttt/themes/personal.json
@@ -209,10 +171,7 @@ for path in "${legacy_editor_files[@]}" "${kept_editor_files[@]}"; do
   mkdir -p "$(dirname "$NEWHOME/$path")"
   printf '%s\n' "$path" > "$NEWHOME/$path"
 done
-printf '%s\n' '{"theme":"default-light","editor":{"tabSize":2},"extra":[true,null,9007199254740993,1.234567890123456789]}' > "$WORK/ttt-before.json"
-cp "$WORK/ttt-before.json" "$TTT_SETTINGS"
 chezmoi --source "$SOURCE" --destination "$NEWHOME" --dry-run apply
-cmp -s "$WORK/ttt-before.json" "$TTT_SETTINGS" || die "dry-run changed ttt settings"
 for path in "${legacy_editor_files[@]}"; do
   [[ -f "$NEWHOME/$path" ]] || die "dry-run removed $path"
 done
@@ -226,58 +185,7 @@ for pass in first repeat; do
       || die "$pass apply changed unmanaged $path"
   done
 done
-python3 - "$WORK/ttt-before.json" "$TTT_SETTINGS" <<'PY'
-import sys
-from pathlib import Path
-before, after = [Path(path).read_bytes() for path in sys.argv[1:]]
-assert after == before.replace(b'"default-light"', b'"dotfiles"', 1), 'ttt apply changed more than theme selection'
-PY
-# Already-selected preferences are preserved even byte-for-byte, and a
-# malformed file must never be replaced by a blank/default configuration.
-printf '%s\n' '{ "theme" : "dotfiles", "editor": { "tabSize": 2 } }' > "$WORK/ttt-good.json"
-cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
-chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts "$TTT_SETTINGS"
-cmp -s "$WORK/ttt-good.json" "$TTT_SETTINGS" || die "ttt settings were needlessly rewritten"
-printf '%s\n' '{ malformed' > "$WORK/ttt-bad.json"
-cp "$WORK/ttt-bad.json" "$TTT_SETTINGS"
-if chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts "$TTT_SETTINGS" > "$WORK/ttt-error" 2>&1; then
-  die "ttt modifier did not reject malformed settings"
-fi
-cmp -s "$WORK/ttt-bad.json" "$TTT_SETTINGS" || die "ttt modifier overwrote malformed settings"
-cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
-
-# A targeted apply must reject symlinks even when the hooks are skipped.
-for path in .config .config/ttt .config/ttt/themes .config/ttt/settings.json; do
-  mv "$NEWHOME/$path" "$WORK/ttt-linked"
-  ln -s "$WORK/ttt-linked" "$NEWHOME/$path"
-  if chezmoi --source "$SOURCE" --destination "$NEWHOME" apply --exclude=scripts "$NEWHOME/$path" > "$WORK/ttt-error" 2>&1; then
-    die "apply did not reject symlinked $path"
-  fi
-  grep -Fq "$path is a symlink" "$WORK/ttt-error" || die "missing migration diagnostic for $path"
-  [[ "$(readlink "$NEWHOME/$path")" == "$WORK/ttt-linked" ]] || die "apply replaced $path"
-  rm "$NEWHOME/$path"
-  mv "$WORK/ttt-linked" "$NEWHOME/$path"
-done
-cmp -s "$WORK/ttt-good.json" "$TTT_SETTINGS" || die "apply changed symlinked settings"
-
-# add/re-add must not replace the modifier with user settings or ingest
-# personal themes and editor state. Import only into a disposable source.
-TTT_IMPORT="$WORK/ttt-import"
-mkdir -p "$TTT_IMPORT/private_dot_config"
-cp "$SOURCE/.chezmoiignore" "$TTT_IMPORT/"
-cp -R "$SOURCE/private_dot_config/ttt" "$TTT_IMPORT/private_dot_config/"
-ttt_import() {
-  chezmoi --source "$TTT_IMPORT" --destination "$NEWHOME" \
-    --persistent-state "$WORK/state/ttt-import.db" "$@"
-}
-cp "$WORK/ttt-before.json" "$TTT_SETTINGS"
-ttt_import add "$NEWHOME/.config/ttt"
-ttt_import add "$TTT_SETTINGS" "$NEWHOME/.config/ttt/themes/personal.json"
-ttt_import re-add "$NEWHOME/.config/ttt"
-diff -r "$SOURCE/private_dot_config/ttt" "$TTT_IMPORT/private_dot_config/ttt" \
-  || die "ttt import changed managed source or captured user files"
-cp "$WORK/ttt-good.json" "$TTT_SETTINGS"
-ok "ttt inherits terminal colors; preferences and symlinks are preserved"
+ok "legacy editor files retired; personal settings and runtime preserved"
 
 step "personal skills: fresh install, migration, and repeat apply"
 python3 "$SOURCE/scripts/test-pi-skills.py"
@@ -338,49 +246,50 @@ grep -qF 'shell-integration-features = ssh-env,ssh-terminfo' \
   || die "ghostty config lost the ssh terminfo features line"
 ok "ssh terminfo features line present"
 
-step "light-mode: the whole stack follows the appearance setting"
-# theme lookup helpers: the same resolver the templates call at apply time.
-# Settings come from settings.toml (the user-facing file at the repo root).
-themeset() { python3 "$SOURCE/scripts/theme.py" --setting "$1"; }
-themeget() { python3 "$SOURCE/scripts/theme.py" --get "$@"; }
-MODE="$(themeset theme)"
-LTHEME="$(themeset light_theme)"
-DTHEME="$(themeset dark_theme)"
-[[ "$MODE" == system || "$MODE" == light || "$MODE" == dark ]] \
-  || die "settings.toml: theme must be system|light|dark, got: $MODE"
-# Ghostty is the anchor: one theme line naming the GENERATED user themes
-# (~/.config/ghostty/themes/dotfiles-{light,dark}, rendered from the same
-# resolved palettes), pair when following the OS, single when pinned.
-if [[ "$MODE" == system ]]; then
-  want_theme="theme = light:dotfiles-light,dark:dotfiles-dark"
-else
-  want_theme="theme = $([[ $MODE == light ]] && echo dotfiles-light || echo dotfiles-dark)"
-fi
-[[ "$(grep '^theme = ' "$NEWHOME/.config/ghostty/config")" == "$want_theme" ]] \
-  || die "ghostty theme line does not match the palette settings"
-# The generated user themes carry the RESOLVED palettes -- every one of
-# their 22 lines, compared against the resolver's own output in the
-# colors step below. (A spot-check of two lines is not enough: a swapped
-# slot rides the orphan-hex guard, because the wrong hex is still a hex
-# the theme defines.)
-# delta: git and lazygit render through the appearance-aware wrapper.
-[[ -x "$NEWHOME/.local/bin/delta-theme" ]] \
-  || die "~/.local/bin/delta-theme missing or not executable"
-grep -q $'^\tpager = delta-theme$' "$NEWHOME/.gitconfig" \
-  || die "git core.pager is not delta-theme"
-grep -q 'command: delta-theme --paging=never' "$NEWHOME/.config/lazygit/config.yml" \
-  || die "lazygit does not render through delta-theme"
-# pi: the pair when following the OS, one theme when pinned; files are
-# named dotfiles-{light,dark} regardless of which themes are active.
-if [[ "$MODE" == system ]]; then want_pi="dotfiles-light/dotfiles-dark"
-elif [[ "$MODE" == light ]]; then want_pi="dotfiles-light"
-else want_pi="dotfiles-dark"; fi
-[[ "$(sed -n 's/.*"theme": "\([^"]*\)".*/\1/p' "$NEWHOME/.pi/agent/settings.json")" == "$want_pi" ]] \
-  || die "pi TUI theme setting does not match the mode"
-for t in dotfiles-light dotfiles-dark; do
-  [[ -f "$NEWHOME/.pi/agent/themes/$t.json" ]] \
-    || die "pi theme $t.json missing from ~/.pi/agent/themes"
+step "app appearance and exact retirement on upgrade"
+grep -Fxq 'theme = light:Cursor Light,dark:Vague' "$NEWHOME/.config/ghostty/config" \
+  || die "Ghostty must follow system appearance with the built-in theme pair"
+! grep -Eq '^[[:space:]]*palette[[:space:]]*=' "$NEWHOME/.config/ghostty/config" \
+  || die "Ghostty overrides its built-in palette"
+! grep -Eq '"theme"[[:space:]]*:' "$NEWHOME/.pi/agent/settings.json" \
+  || die "Pi selects a theme"
+[[ "$(git config --file "$NEWHOME/.gitconfig" --get core.pager)" == delta ]] \
+  || die "Git does not invoke delta directly"
+[[ "$(git config --file "$NEWHOME/.gitconfig" --get interactive.diffFilter)" == 'delta --color-only' ]] \
+  || die "Git interactive diff filter does not invoke delta directly"
+! git config --file "$NEWHOME/.gitconfig" --get delta.syntax-theme >/dev/null \
+  || die "Git config selects a delta syntax theme"
+grep -q 'command: delta --paging=never$' "$NEWHOME/.config/lazygit/config.yml" \
+  || die "lazygit does not invoke delta directly"
+retired_themes=(.local/bin/delta-theme .config/ghostty/themes/dotfiles-{light,dark}
+  .pi/agent/themes/dotfiles-{light,dark}.json)
+personal_themes=(.config/ghostty/themes/personal .pi/agent/themes/personal.json)
+for path in "${retired_themes[@]}" "${personal_themes[@]}"; do
+  [[ ! -e "$NEWHOME/$path" ]] || die "fresh apply installed $path"
+  mkdir -p "$(dirname "$NEWHOME/$path")"
+  printf '%s\n' "$path" > "$NEWHOME/$path"
 done
+chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
+for path in "${retired_themes[@]}"; do
+  [[ ! -e "$NEWHOME/$path" ]] || die "upgrade left retired $path"
+done
+for path in "${personal_themes[@]}"; do
+  [[ "$(cat "$NEWHOME/$path")" == "$path" ]] || die "upgrade changed personal $path"
+done
+# A retired name must not delete through a link or match a directory.
+mv "$NEWHOME/.config/ghostty/themes" "$WORK/linked-themes"
+ln -s "$WORK/linked-themes" "$NEWHOME/.config/ghostty/themes"
+mkdir "$NEWHOME/.pi/agent/themes/dotfiles-dark.json"
+printf '%s\n' 'leave alone' > "$WORK/linked-themes/dotfiles-light"
+printf '%s\n' 'leave alone' > "$NEWHOME/.pi/agent/themes/dotfiles-dark.json/personal"
+chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
+[[ -L "$NEWHOME/.config/ghostty/themes" ]] || die "upgrade replaced linked theme directory"
+grep -Fxq 'leave alone' "$WORK/linked-themes/dotfiles-light" || die "upgrade removed a linked theme"
+grep -Fxq 'leave alone' "$NEWHOME/.pi/agent/themes/dotfiles-dark.json/personal" \
+  || die "upgrade removed a directory at a retired name"
+ok "appearance settings verified; old theme files removed without touching personal themes"
+
+step "Pi extensions and local executable PATH"
 # pi extensions: installed, and their unit harnesses pass (pure helpers +
 # lifecycle against a fake pi; provider-usage through pi's own status
 # sanitizer, title-screen through a fake Theme with receiver mechanics).
@@ -394,221 +303,6 @@ node "$SOURCE/scripts/test-title-screen.mjs" \
   || die "title-screen unit harness failed"
 out="$(fresh_zsh '[[ $path[(r)$HOME/.local/bin] ]] && echo lbin=yes')"
 [[ "$out" == *lbin=yes* ]] || die "login PATH does not include ~/.local/bin"
-# The wrapper itself, hermetically: fake `defaults` + fake `delta`, both
-# shadowed per state so the real OS appearance cannot leak into the result.
-# In system mode both states are exercised; pinned modes must ignore the OS.
-wrap="$WORK/wrap"
-for st in dark light; do
-  mkdir -p "$wrap/$st"
-  printf '#!/bin/sh\nprintf "ARGV:%%s\\n" "$@"\n' > "$wrap/$st/delta"
-  if [[ $st == dark ]]; then printf '#!/bin/sh\necho Dark\n' > "$wrap/$st/defaults"
-  else printf '#!/bin/sh\nexit 1\n' > "$wrap/$st/defaults"; fi
-  chmod +x "$wrap/$st/defaults" "$wrap/$st/delta"
-done
-ddark="none"; dlight="none"   # delta's syntax theme: always none -- diffs
-                            # render in the terminal's own palette
-run_case() { # $1 = expected wrapper state, $2 = simulated OS state
-  out="$(env PATH="$wrap/$2:/usr/bin:/bin" \
-        "$NEWHOME/.local/bin/delta-theme" extra </dev/null | tr '\n' ' ')"
-  local syn; [[ $1 == dark ]] && syn="$ddark" || syn="$dlight"
-  [[ "$out" == "ARGV:--$1 ARGV:--syntax-theme ARGV:$syn ARGV:extra " ]] \
-    || die "delta-theme: mode=$MODE wanted=$1 os=$2 rendered: $out"
-}
-if [[ "$MODE" == system ]]; then
-  run_case dark dark
-  run_case light light
-elif [[ "$MODE" == light ]]; then
-  run_case light dark; run_case light light   # pinned: OS must not matter
-else
-  run_case dark dark; run_case dark light
-fi
-ok "Ghostty theme line, delta wrapper, and Pi theme match the settings"
-
-step "colors: themes resolve on the fly, no orphan hexes"
-# The palette system: the appearance settings (settings.toml, repo root)
-# and the committed mirror (themes/, a verbatim copy of
-# iTerm2-Color-Schemes' ghostty/ directory) -- templates resolve each
-# name at apply time via
-# scripts/theme.py. Guards, in order: both names
-# resolve (this is the same call the templates make); every hex in a
-# rendered output is one the resolved themes define (including files that
-# should hold none); rendered surfaces carry the chosen themes' roles
-# verbatim, not strays.
-themeget "$LTHEME" roles.bg >/dev/null \
-  || die "light_theme '$LTHEME' does not resolve from themes/ -- run scripts/themes-sync.sh"
-themeget "$DTHEME" roles.bg >/dev/null \
-  || die "dark_theme '$DTHEME' does not resolve from themes/ -- run scripts/themes-sync.sh"
-# Every hex in any color-carrying output must come from the resolved
-# themes -- including files that should hold none today (ps1, ghostty
-# config, gitconfig, delta-theme, and the Pi extensions): a hardcoded
-# color anywhere defeats the single-source design.
-palhex="$(python3 "$SOURCE/scripts/theme.py" --hexes "$LTHEME" "$DTHEME")"
-for f in "$NEWHOME/.pi/agent/themes/dotfiles-light.json" \
-         "$NEWHOME/.pi/agent/themes/dotfiles-dark.json" \
-         "$NEWHOME/.pi/agent/extensions/provider-usage.ts" \
-         "$NEWHOME/.pi/agent/extensions/title-screen.ts" \
-         "$NEWHOME/.config/zsh/ps1.zsh" \
-         "$NEWHOME/.config/ghostty/config" \
-         "$NEWHOME/.config/ghostty/themes/dotfiles-light" \
-         "$NEWHOME/.config/ghostty/themes/dotfiles-dark" \
-         "$NEWHOME/.config/herdr-app/settings.json" \
-         "$NEWHOME/.config/herdr-app/themes/dotfiles-light.json" \
-         "$NEWHOME/.config/herdr-app/themes/dotfiles-dark.json" \
-         "$NEWHOME/.gitconfig" \
-         "$NEWHOME/.tmux.conf" \
-         "$NEWHOME/.local/bin/delta-theme"; do
-  [[ -f "$f" ]] || die "expected rendered output missing: $f"
-  for h in $(grep -hoE '#[0-9a-fA-F]{6}' "$f" | sort -u); do
-    grep -qxF "$h" <<<"$palhex" \
-      || die "$(basename "$f") carries hex $h, not defined by the active themes"
-  done
-done
-# Herdr carries this same terminal palette in native JSON, slot for slot;
-# the desktop setup harness below checks every field against the resolver.
-# pi themes: the SSH guarantee, checked against the resolver's own
-# output instead of restated constants. bg/fg/accents/grey ride the
-# viewing terminal's slots, shades no slot can carry ride the xterm
-# cube, and a hex that is not one of the two live tints would mean
-# SSH'd pi is back to showing the rendering machine's opinion.
-# Provenance: each accent role IS its palette entry, and pi rides that
-# same slot -- a role mapped from a different entry would disagree with
-# the terminal palette. The rendered themes are loaded as JSON and every
-# colors reference resolved
-# against the vars block: the old per-key templating failed `chezmoi
-# apply` loudly on a bad name, the vars indirection renders fine -- pi
-# would silently fall back to its built-in theme.
-if ! python3 - "$LTHEME" "$DTHEME" "$NEWHOME" "$SOURCE" <<'PY'
-import json, subprocess, sys
-ltheme, dtheme, home, src = sys.argv[1:5]
-py, script = "python3", src + "/scripts/theme.py"
-
-def run(*args):
-    return subprocess.run([py, script, *args], capture_output=True,
-                          text=True, check=True).stdout
-
-def parse_hex(h):
-    h = h.lstrip("#")
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-
-ACCENT_SLOTS = {"red": 1, "green": 2, "yellow": 3,
-                "blue": 4, "purple": 5, "aqua": 6}
-for side, theme in (("light", ltheme), ("dark", dtheme)):
-    data = json.loads(run(theme))
-    term, roles = data["terminal"], data["roles"]
-    piv = json.loads(run("--pi", theme))
-    if piv["bg"] != "" or piv["fg"] != "":
-        sys.exit("pi vars: bg/fg must ride the terminal defaults")
-    for role, slot in ACCENT_SLOTS.items():
-        if parse_hex(term["palette_%d" % slot]) != parse_hex(roles[role]):
-            sys.exit("%s: roles.%s drifted from palette_%d" % (theme, role, slot))
-        if piv[role] != slot:
-            sys.exit("%s: pi var %s no longer rides its slot" % (theme, role))
-    # grey family: slot 8 is the theme author's muted color by design
-    # (roles.grey is a blend -- no identity to assert, just the slot)
-    for k in ("grey", "grey_neutral", "grey_soft"):
-        if piv[k] != 8:
-            sys.exit("%s: pi var %s must ride slot 8" % (theme, k))
-    # fg_bright: slot 15 on dark (verbatim palette_15), cube on light
-    if piv["fg_bright"] == 15:
-        if parse_hex(term["palette_15"]) != parse_hex(roles["fg_bright"]):
-            sys.exit("%s: roles.fg_bright drifted from palette_15" % theme)
-    elif not (isinstance(piv["fg_bright"], int) and 16 <= piv["fg_bright"] <= 255):
-        sys.exit("%s: fg_bright must be slot 15 or a cube index" % theme)
-    for k in ("grey_dim", "surface", "orange"):
-        if not (isinstance(piv[k], int) and 16 <= piv[k] <= 255):
-            sys.exit("%s: pi var %s must ride the xterm cube" % (theme, k))
-    for k in ("tint_green", "tint_red"):
-        if piv[k] != roles[k]:
-            sys.exit("%s: pi var %s must stay the live-derived hex" % (theme, k))
-    # the rendered theme file: valid JSON, vars exactly the --pi block,
-    # every colors value a var name ("" = the terminal default)
-    f = "%s/.pi/agent/themes/dotfiles-%s.json" % (home, side)
-    t = json.load(open(f))
-    if t["vars"] != piv:
-        sys.exit("%s: rendered vars differ from the --pi output" % f)
-    names = set(t["vars"]) | {""}
-    for k, v in t["colors"].items():
-        if v not in names:
-            sys.exit("%s: colors.%s references unknown var %r -- pi would "
-                     "silently fall back to its built-in theme" % (f, k, v))
-    # the generated Ghostty user theme: EVERY line must be the resolved
-    # palette (the shell used to spot-check 2 of 22 lines; a swapped slot
-    # rode the orphan-hex guard because the wrong hex was still a theme
-    # hex -- but it would make the viewing terminal display the wrong color)
-    f = "%s/.config/ghostty/themes/dotfiles-%s" % (home, side)
-    want = ["palette = %d=%s" % (i, term["palette_%d" % i]) for i in range(16)]
-    want += ["%s = %s" % (k, term[k]) for k in (
-        "background", "foreground", "cursor-color", "cursor-text",
-        "selection-background", "selection-foreground")]
-    got = [l.rstrip("\n") for l in open(f) if not l.startswith("#")]
-    if got != want:
-        sys.exit("%s: not the resolved %s palette\n  got:  %r\n  want: %r"
-                 % (f, theme, got, want))
-    print("  ok  %s: slots + provenance verified; dotfiles-%s refs resolve"
-          % (theme, side))
-PY
-then
-  die "pi vars left the slot/cube/tint discipline, or a theme ref dangles (see above)"
-fi
-for side in light dark; do
-  f="$NEWHOME/.pi/agent/themes/dotfiles-$side.json"
-  for want in '"bg": ""' '"red": 1' '"grey": 8'; do
-    grep -qF "$want" "$f" || die "$f: slot $want did not render"
-  done
-done
-ok "themes resolve, no orphan hexes, roles verbatim, pi follows the terminal"
-
-step "theme mirror: committed, provenance recorded, out of HOME"
-# The mirror is what freed apply from needing Ghostty installed. Guards:
-# it ships with the repo (SOURCE.md names the upstream it is rooted in),
-# it never lands in $HOME, and -- behaviorally, not by grepping the
-# resolver for path strings -- the resolver consults NOTHING but the
-# mirror: with themes/ absent it must fail with the pointed
-# missing-mirror message. A resolver that reached for Ghostty's app
-# bundle, an XDG config dir, or the network instead of a missing mirror
-# would sail past a string match; it cannot sail past a missing input it
-# actually needed.
-[[ -f "$SOURCE/themes/SOURCE.md" ]] \
-  || die "themes/SOURCE.md is missing -- the mirror's provenance record"
-grep -q "mbadolato/iTerm2-Color-Schemes" "$SOURCE/themes/SOURCE.md" \
-  || die "themes/SOURCE.md does not name the upstream repo"
-[[ ! -e "$NEWHOME/themes" ]] \
-  || die "the theme mirror leaked into \$HOME -- check .chezmoiignore"
-aside="$SOURCE/.themes-aside.$$"
-mv "$SOURCE/themes" "$aside"
-rc=0; out="$(python3 "$SOURCE/scripts/theme.py" "Flexoki Light" 2>&1)" || rc=$?
-mv "$aside" "$SOURCE/themes"
-[[ $rc -ne 0 ]] || die "resolver succeeded with themes/ absent"
-[[ "$out" == *"mirror is missing"* ]] \
-  || die "missing-mirror failure is not the pointed message: $out"
-ok "mirror present with provenance; never applied; resolver needs nothing else"
-
-step "pi vars: sparse custom themes ride hexes, not defaulted slots"
-# Every catalog theme ships a full 16-color palette, but a hand-written
-# theme (DOTFILES_THEMES) can leave slots out -- the resolver
-# defaults them to the background hex. Riding such a slot as an index
-# would show an unrelated color from the viewing terminal's palette.
-sparse="$WORK/sparse-themes"; mkdir -p "$sparse"
-cat > "$sparse/SparseTest" <<'CONF'
-background = #101010
-foreground = #e0e0e0
-palette = 0=#101010
-palette = 2=#00cc00
-CONF
-spiv="$(DOTFILES_THEMES="$sparse" \
-  python3 "$SOURCE/scripts/theme.py" --pi SparseTest)"
-grep -qF '"green": 2' <<<"$spiv" \
-  || die "sparse theme: a defined slot (green/2) must still ride the index"
-grep -qF '"red": "#101010"' <<<"$spiv" \
-  || die "sparse theme: a defaulted slot (red/1) must emit the role hex"
-grep -qF '"fg_bright": "#101010"' <<<"$spiv" \
-  || die "sparse theme: defaulted palette_15 must emit the role hex"
-sred="$(DOTFILES_THEMES="$sparse" \
-  python3 "$SOURCE/scripts/theme.py" --get SparseTest roles.red)"
-[[ "$sred" == "#101010" ]] \
-  || die "sparse theme: roles.red should be the defaulted background hex"
-ok "sparse themes: defined slots ride indices, defaulted slots ride hexes"
-
 step "fresh login shell (new terminal window)"
 out="$(fresh_zsh '
   echo "hist=$HISTFILE"
@@ -800,12 +494,10 @@ ok "written in one shell, visible in the next"
 
 step "clipboard helpers: clipcopy/clippaste round-trip"
 # The oh-my-zsh clipboard pair, reimplemented in ~/.zshrc against
-# pbcopy/pbpaste (stock macOS -- the repo's one platform). Hermetic the
-# same way the delta and tmux cases are: fake pbcopy/pbpaste capture to
-# a file, so running the suite never clobbers the developer's real
-# clipboard. Comparisons against that file are byte-exact (cmp) -- a
-# $( )-stripped string compare cannot see a lost or extra trailing
-# newline. PATH is re-asserted INSIDE the payload because the login
+# pbcopy/pbpaste (stock macOS -- the repo's one platform). The shims use a
+# file so the suite never clobbers the developer's real clipboard. Compare
+# bytes with cmp: $( ) would strip trailing newlines. PATH is re-asserted
+# INSIDE the payload because the login
 # shell's path_helper rebuilds PATH from /etc/paths and would otherwise
 # bury the shims behind the real /usr/bin/pbcopy (wrap_zsh re-sets PATH
 # for the same reason). The bare-invocation case uses an explicit
@@ -921,7 +613,7 @@ done
 [[ ! -e "$TLOG" ]] || die "pi must not invoke tmux"
 ok "direct launch preserves arguments; binary updates refused, targeted updates pass"
 
-step "Herdr desktop: palettes, word-editing keys, migration boundaries"
+step "Herdr desktop: telemetry, word-editing keys, migration boundaries"
 [[ ! -e "$NEWHOME/.config/herdr/config.toml" ]] || die "legacy TUI config installed"
 [[ ! -e "$NEWHOME/.pi/agent/extensions/herdr-agent-state.ts" ]] \
   || die "legacy TUI integration installed"
@@ -929,29 +621,8 @@ fresh_zsh '(( ! ${+functions[herdr]} ))' >/dev/null \
   || die "legacy herdr shell wrapper still defined"
 python3 "$SOURCE/scripts/test-herdr-setup.py" "$NEWHOME" \
   || die "desktop Herdr setup harness failed"
-ok "desktop cask + shared palettes/system/pins; word keys match Pi;
+ok "desktop cask, telemetry off, Paper/Ink theme pair, word keys match Pi;
     upgrade preserves unrelated keys/runtime data; imports exclude app/core state"
-
-step "pinned theme mode: app settings only"
-pinnedsettings="$WORK/settings-pinned.toml"
-sed 's/^theme = "system"/theme = "dark"/' "$SOURCE/settings.toml" > "$pinnedsettings"
-pinnedhome="$WORK/home-pinned"; mkdir -p "$pinnedhome"
-DOTFILES_SETTINGS_FILE="$pinnedsettings" \
-  chezmoi --source "$SOURCE" --destination "$pinnedhome" apply \
-  || die "theme=dark: apply failed"
-cmp -s "$NEWHOME/.zshrc" "$pinnedhome/.zshrc" \
-  || die "theme=dark must not change ~/.zshrc"
-[[ "$(sed -n 's/.*"theme": "\([^"]*\)".*/\1/p' "$pinnedhome/.pi/agent/settings.json")" == "dotfiles-dark" ]] \
-  || die "theme=dark: pi settings.json must carry the single dark theme"
-# Herdr pins appearance but always renders the same pair of palette files.
-grep -qF '"appearance": "dark"' "$pinnedhome/.config/herdr-app/settings.json" \
-  || die "theme=dark: Herdr appearance is not pinned"
-for side in light dark; do
-  cmp -s "$NEWHOME/.config/herdr-app/themes/dotfiles-$side.json" \
-    "$pinnedhome/.config/herdr-app/themes/dotfiles-$side.json" \
-    || die "theme=dark: Herdr $side palette must not change with the mode"
-done
-ok "Pi gets the single theme; Herdr pins appearance with both palettes unchanged"
 
 step "chezmoi-runbook skill: project-local, linked to the live runbook"
 SKILL="$SOURCE/.agents/skills/chezmoi-runbook/SKILL.md"

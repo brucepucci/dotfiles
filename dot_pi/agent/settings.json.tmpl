@@ -1,7 +1,5 @@
-{{ $mode := output (joinPath .chezmoi.sourceDir "scripts" "theme.py") "--setting" "theme" | trim -}}
 {
   "lastChangelogVersion": "1.4.0",
-  "theme": "{{ if eq $mode "system" }}dotfiles-light/dotfiles-dark{{ else if eq $mode "light" }}dotfiles-light{{ else }}dotfiles-dark{{ end }}",
   "defaultProvider": "openai-codex",
   "defaultModel": "gpt-6.1-terra",
   "defaultThinkingLevel": "medium",

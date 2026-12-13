@@ -10,15 +10,13 @@ of the editor.
 | `dot_gitconfig.tmpl` | `~/.gitconfig` | identity, delta pager, conflict style |
 | `private_dot_config/git/ignore` | `~/.config/git/ignore` | global ignores |
 | `private_dot_config/lazygit/config.yml` | `~/.config/lazygit/config.yml` | delta as lazygit's renderer |
-| `dot_local/bin/executable_delta-theme.tmpl` | `~/.local/bin/delta-theme` | appearance-aware delta wrapper |
 
 ## git (`~/.gitconfig`)
 
 Deliberately small:
 
 - **Identity** — name/email, `init.defaultBranch = main`.
-- **`core.pager = delta-theme`** — every `git diff`/`git show` in the shell
-  goes through the wrapper below.
+- **`core.pager = delta`** — `git diff` and `git show` use delta directly.
 - **`merge.conflictstyle = zdiff3`** — conflicts show the common ancestor
   *and* both sides' original text, which makes agent-generated conflict
   soup dramatically easier to read than the default.
@@ -27,34 +25,18 @@ Deliberately small:
 - **`diff.colorMoved`** — moved blocks get their own coloring instead of
   looking like delete+add pairs.
 
-## delta + the `delta-theme` wrapper
+## delta
 
 [delta](https://github.com/dandavison/delta) renders side-by-side, navigable
-diffs with line numbers. The interesting part is the wrapper:
-`~/.local/bin/delta-theme` execs `delta` with the light/dark flag chosen
-per invocation —
-
-- `theme = "light"` or `"dark"` in `settings.toml` pins the mode;
-- `theme = "system"` probes `defaults read -g AppleInterfaceStyle` (prints
-  `Dark` and exits 0 in dark mode; the key doesn't exist in light mode),
-  so a diff matches the OS appearance at the moment you run it — same
-  signal Ghostty and Herdr follow (see [theming.md](theming.md)).
-
-And `syntax-theme = none`: bat syntax coloring is disabled, so diffs
-render in the **terminal's own 16-color palette** — the active
-theme's colors, by construction, on any machine this config is applied to.
-Deltas stay cohesive with whatever theme is running instead of carrying a
-second, unrelated syntax scheme.
-
-The `[delta]` block's `syntax-theme = none` also covers a bare `delta`
-typed by hand (no wrapper) — that one stays dark, delta's default look.
+diffs with line numbers. The repo leaves delta's appearance and syntax
+colors at their defaults.
 
 ## lazygit
 
 Run `lazygit` in the shell to review, stage, commit, and browse history.
 The managed config does two things:
 
-- **diffs render through delta** (`delta-theme --paging=never`), so what
+- **diffs render through delta** (`delta --paging=never`), so what
   you see in lazygit matches what `git diff` shows in the shell — one diff
   vocabulary everywhere;
 - footer off, Nerd Fonts v3 declared.

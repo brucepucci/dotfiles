@@ -7,8 +7,8 @@ or anything else that reads the cross-agent AGENTS.md convention).
 
 A chezmoi-managed dotfiles repo for an agent-focused terminal workflow:
 ttt, the zsh shell shared by every terminal and SSH session, Ghostty
-(theme + SSH terminfo), Git tooling (delta, lazygit), tmux (detachable
-sessions), Herdr desktop/core, and the pi coding agent (GPT-6 via
+(SSH terminfo), Git tooling (delta, lazygit), Herdr desktop/core, and the
+pi coding agent (GPT-6 via
 ChatGPT/Codex by default, with Z.ai/GLM also available).
 
 `docs/` at the repo root (never installed -- see `.chezmoiignore`) holds one
@@ -55,72 +55,37 @@ dot_zshrc                  # interactive shell: options, history, aliases,
                             # sourced LAST (it wraps ZLE widgets at load).
                             # Ctrl+Enter runs the autosuggestion as-is,
                             # Ctrl+Option+Enter accepts (both no-ops else;
-                            # Ghostty-scoped, csi-u twins for tmux);
+                            # modifyOtherKeys and CSI-u encodings);
                             # Option+forward-delete (fn+Delete) kills the
                             # next word (pi parity).
 dot_zprofile               # login-shell PATH (Homebrew, ~/.local/bin)
-dot_local/bin/executable_delta-theme.tmpl   # ~/.local/bin: delta, colored for the
-                            # configured mode/theme; git + lazygit call it
 dot_local/bin/executable_ttt-editor  # ~/.local/bin: blocking ttt launcher
-dot_gitconfig.tmpl         # delta fallback syntax-theme from the theme files
+dot_gitconfig.tmpl         # Git calls delta directly
 private_dot_ssh/private_hosts.conf # Mac SSH address book only; ~/.ssh/config,
                             # private keys, agent settings, and authorized_keys
                             # remain unmanaged (docs/ssh.md); offline alias,
                             # identity-separation, and custom-key import
                             # boundary checks run in the smoke test
-dot_tmux.conf              # tmux, minimal on purpose: pi's extended-keys
-                            # (Shift+Enter survives the tmux layer) + OSC52
-                            # clipboard + truecolor + mouse-wheel copy-mode
-                            # scrollback. Detach/reattach only --
-                            # local window management stays Ghostty's job
 private_dot_zsh/secrets.example.zsh   # template for ~/.zsh/secrets.zsh
-settings.toml              # THE SETTINGS users edit, visible at the repo
-                            # root: theme (light|dark|system), light_theme,
-                            # dark_theme -- names resolved against themes/,
-                            # browsed in the iTerm2-Color-Schemes README
-                            # gallery
-themes/                    # the committed theme mirror (never installed):
-                            # a verbatim copy of iTerm2-Color-Schemes'
-                            # ghostty/ directory; themes/SOURCE.md records
-                            # the upstream SHA; scripts/themes-sync.sh
-                            # refreshes it (by hand, never at apply time)
-scripts/theme.py           # the resolver templates call at apply time (via
-                            # chezmoi's `output`): parse+derive each theme
-                            # from the vendored mirror -- no network or
-                            # Ghostty/Herdr install needed for `chezmoi apply`
-private_dot_config/ttt/   # one indexed theme; modify settings.theme only
+private_dot_config/ttt/modify_private_settings.json # pin built-in Ukiyo-e only
+run_once_before_91-retire-ttt-theme.sh.tmpl # one-time removal of legacy ttt theme/selection
 private_dot_config/zsh/ps1.zsh       # the prompt (git state, duration, exit
                             # code); fully indexed colors 0-15 -- static, follows
                             # whatever theme the terminal runs
-private_dot_config/ghostty/config.tmpl # terminal appearance + ssh terminfo — no shell settings;
-                            # theme line names two GENERATED user themes in
-                            # ~/.config/ghostty/themes/dotfiles-{light,dark}
-                            # (pair or single, from the settings);
-                            # shell-integration-features = ssh-env,ssh-terminfo
-                            # auto-installs Ghostty's terminfo on SSH hosts
-                            # (ssh never forwards the bundle's TERMINFO var —
-                            # without the entry the remote zle garbles)
-private_dot_config/ghostty/themes/      # those two theme files, rendered from
-                            # the same resolved palettes every surface uses
-private_dot_config/herdr-app/settings.json.tmpl # telemetry off + generated
-                            # theme pair/mode from settings.toml; themes/
-                            # dotfiles-{light,dark}.json.tmpl map the same
-                            # terminal palettes as Ghostty (Herdr derives UI);
+private_dot_config/ghostty/config # Cursor Light/Vague + SSH terminfo, no shell settings;
+                            # SSH never forwards the bundle's TERMINFO
+private_dot_config/herdr-app/settings.json # telemetry off, Paper/Ink;
                             # four word keys patched by the after-apply hook;
                             # other keys/core config/runtime remain unmanaged;
                             # cask herdr-app + explicit core onboarding
 dot_pi/agent/              # keybindings.json — word navigation/deletion defaults;
-                            # settings.json.tmpl + themes/dotfiles-{light,dark}
-                            # .json.tmpl — the pi TUI's themes, generated from
-                            # the active themes' roles (stable file names);
+                            # settings.json.tmpl — models, effort and packages;
                             # extensions/provider-usage.ts — a
                             # footer row with plan quota (z.ai, Claude Pro
                             # OAuth, ChatGPT/Codex OAuth) and output tok/s
                             # for the active provider;
                             # extensions/title-screen.ts — the startup splash:
-                            # the pi logo mark in the output-text color
-                            # (the text role — the dotfiles themes map it
-                            # to the terminal's default foreground) at a
+                            # the pi logo mark in Pi's output-text role at a
                             # small left indent, captioned
                             # with the model + effort at install (roles only;
                             # re-installed on every session switch;
@@ -140,8 +105,7 @@ docs/                      # repo-level docs, never installed: one page per
 ## Rules for this config
 
 **macOS only.** The target is a Mac with Homebrew and zsh; SSH *into* the
-Mac is the supported remote case (which is why the prompt and pi render in
-indexed terminal slots that follow the viewing terminal). Do not add
+Mac is the supported remote case. Do not add
 cross-platform branches, Linux CI, or "works on distro X" caveats — if a
 change only makes sense on another OS, it does not belong here.
 
@@ -149,21 +113,22 @@ change only makes sense on another OS, it does not belong here.
 are the only shell config; every terminal and SSH session reads them. The
 Ghostty config sets nothing shell-related — do not reintroduce a ZDOTDIR or
 shell env lines there. History is one shared file, `~/.zsh_history`.
+Pi runs directly in the current terminal; do not wrap it in tmux. Existing
+tmux installs, config, and sessions are user-owned and must be left alone.
 
 **Herdr: desktop + core only.** Homebrew installs `herdr-app`; explicit
 first-launch onboarding installs core (no formula). Vendor UI owns ongoing
-app/core updates. Manage telemetry off and the resolver-generated app
-appearance/theme pair; allowlist only settings and those two theme files.
+app/core updates. Manage telemetry off and the built-in Paper/Ink pair;
+allow only the settings file to be imported, not app keys, layouts, or themes.
 An after-apply hook reconciles only four word-editing shortcuts in an existing
 Herdr keys.json; other keys, core config, and runtime/layout geometry stay
 unmanaged. On a fresh machine, open Herdr once, then apply again to patch its
 vendor-generated keys. Pi's keybindings.json is managed; run `/reload` in open
-Pi conversations after applying. Default main
-layout follows repo themes; layout theme/color overrides can take precedence.
-Run Pi directly in a core terminal so its native OSC 7501 handshake and
+Pi conversations after applying. Run Pi directly in a core terminal so its native OSC 7501 handshake and
 status reports reach core.
-Legacy TUI guards/wrapper/integration are retired. Apply removes only the
-legacy config/reporter, preserving runtime; stopping/uninstalling is manual
+Legacy TUI guards/wrapper/integration are retired. Apply removes the legacy
+config/reporter and old dotfiles theme files, preserving runtime and personal
+files; stopping/uninstalling is manual
 after checking live sessions. For setup, migration, remote access, or
 persistence changes, read docs/herdr.md; apply never stops services or installs
 core.
@@ -177,30 +142,18 @@ committed. `/login` also supports Z.ai as an alternative to the environment
 variable.
 
 **Editor: ttt.** Use `ttt-editor` as a single executable for callers that
-must wait. Manage one indexed theme and patch only `settings.json`'s `theme`
-key. Refuse symlinked `.config`, ttt directories, or settings. Keep other
-preferences, keymaps, plugins, and editor integrations unmanaged.
+must wait. Manage only the `theme` setting, pinned to the built-in `ukiyo-e`.
+The one-time migration removes the old dotfiles theme and selection. Neither
+operation rewrites other settings or follows symlinked paths.
 Apply retires only the exact Neovim paths formerly shipped here. For
 installation, migration, and local/SSH checks, read [docs/ttt.md](docs/ttt.md).
 
-**Colors: three appearance settings, one committed mirror.** Appearance
-is edited only via `settings.toml` at the repo root (`theme`,
-`light_theme`, `dark_theme` — theme names resolved against the vendored
-mirror in `themes/`, rooted in mbadolato/iTerm2-Color-Schemes; the
-upstream README gallery is the browser; `scripts/themes-sync.sh`
-refreshes the mirror by hand). Templates resolve each
-name at apply time via `scripts/theme.py` (chezmoi `output`),
-parsed + derived from the mirror — no network or Ghostty/Herdr install
-needed for apply. Herdr derives its native UI from the exact same terminal
-palettes as Ghostty. Never hardcode a hex or theme name in a managed file —
-render it from the resolver. The prompt, ttt theme, and Pi's TUI ride the
-terminal's indexed slots, which the *viewing* terminal maps through its
-own palette — pi's only hexes are the two live-derived tool tints, where
-the fixed xterm cube has no honest match (a sparse custom theme whose
-slots the author left out also falls back to role hexes — see `pi_vars`).
-The smoke test checks role provenance, Pi's slot mapping, and Herdr's
-palette parity with Ghostty. `chezmoi re-add` skips template-sourced files:
-for Pi's settings writes, see [pi self-bumps](docs/developing.md#pi-self-bumps).
+**Colors: no shared theme system.** Set the palette in the viewing terminal
+(in Rex, when using Rex). The prompt uses ANSI slots. Built-in themes are
+selected for Ghostty (Cursor Light/Vague), Herdr (Paper/Ink), and ttt (Ukiyo-e).
+`.chezmoiremove` retires only the exact
+old theme files and delta wrapper; leave personal themes and runtime alone.
+For Pi's settings writes, see [pi self-bumps](docs/developing.md#pi-self-bumps).
 
 **Global skills: native files, explicit commands.** The folders in
 `dot_agents/skills/` install `grilling`, `to-spec`, and `wait-what` into

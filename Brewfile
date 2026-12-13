@@ -46,20 +46,12 @@ brew "fastfetch"            # banner in ~/.zshrc (guarded, optional)
 # with the other secrets -- see README, new-machine step 5.
 brew "pi-coding-agent"
 
-# --- remote session continuity --------------------------------------------
-# tmux keeps sessions alive across disconnects: leave the desk, reattach
-# from a phone over SSH (README "Picking up from another device"). 3.5+ is
-# needed for extended-keys-format csi-u in ~/.tmux.conf; without those
-# settings pi's Shift+Enter collapses to plain Enter under tmux.
-brew "tmux"
-
 # --- macOS: the GUI pieces -----------------------------------------------
 # The zsh prompt and lazygit use Nerd Font glyphs. Ghostty ships one as its
 # default face, but Terminal.app and iTerm2 do not — without setting the
 # font there by hand, glyphs show as placeholder boxes. Ghostty is the
-# terminal this setup standardizes on; the colors it renders come from
-# this repo's own theme mirror (themes/), so the app is NOT a
-# prerequisite for `chezmoi apply`.
+# terminal this setup installs by default, but the app is not required for
+# `chezmoi apply`.
 cask "font-jetbrains-mono-nerd-font"
 cask "ghostty"
 # The desktop Herdr is the only supported Herdr UI. Its herdr-core backend

@@ -3,6 +3,36 @@
 .config/herdr/config.toml
 .pi/agent/extensions/herdr-agent-state.ts
 
+# Retire the old theme files and wrapper, without following symlinked dirs
+# or recursively deleting a directory that happens to have a retired name.
+{{ range $path := list
+  ".config/ghostty/themes/dotfiles-light"
+  ".config/ghostty/themes/dotfiles-dark"
+  ".config/herdr-app/themes/dotfiles-light.json"
+  ".config/herdr-app/themes/dotfiles-dark.json"
+  ".pi/agent/themes/dotfiles-light.json"
+  ".pi/agent/themes/dotfiles-dark.json"
+  ".local/bin/delta-theme"
+-}}
+  {{- $parent := $.chezmoi.destDir -}}
+  {{- $safe := true -}}
+  {{- range initial (splitList "/" $path) -}}
+    {{- if $safe -}}
+      {{- $parent = joinPath $parent . -}}
+      {{- with lstat $parent -}}
+        {{- $safe = eq .type "dir" -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $safe -}}
+    {{- with lstat (joinPath $.chezmoi.destDir $path) -}}
+      {{- if eq .type "file" -}}
+        {{ println $path }}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{ end -}}
+
 # Retire the formerly vendored Pi code review skill on existing installs.
 .pi/agent/skills/code-review-skill
 

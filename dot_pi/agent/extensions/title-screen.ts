@@ -21,19 +21,9 @@
  *   ████        ████
  *   glm-5.3 · high
  *
- * The block is ONE color for the whole splash: the text role, pi's
- * plain output-text color, so the mark reads as the content it
- * captions, not chrome. The dotfiles themes map the role to the
- * terminal's default foreground -- exactly the color pi renders
- * assistant output in, on a light background and a dark one alike (the
- * built-in themes give it the theme author's text hex, same story).
- * Roles only, never a hex, never a raw index, so the splash follows
- * the active dotfiles-{light,dark} theme and, through
- * its indexed slots, the viewing terminal's palette, even over SSH (the
- * same guarantee the rest of pi's chrome carries). Styling happens
- * inside render() against the theme pi hands the factory -- the live
- * proxy -- so an OS appearance flip re-tints the splash on the next
- * paint.
+ * The splash uses pi's plain output-text role rather than its own colors.
+ * Styling happens inside render() against pi's live theme so appearance
+ * changes take effect on the next paint.
  *
  * Everything sits at a two-space indent: the block glyphs are visually
  * heavy, and flush against the terminal border they look cramped -- the
@@ -80,10 +70,7 @@ const ART_WIDTH = 16;
  *  don't sit on the terminal border. */
 const PAD = 2;
 
-/** The one color for the whole block: the text role, pi's plain
- *  output-text color. The dotfiles themes map it to the terminal's
- *  default foreground -- exactly what assistant output renders in --
- *  so the mark matches the text under it on any background. */
+/** Use the same color as pi's output text. */
 const BLOCK_COLOR = "text" as const;
 
 // ---------- the header component ----------

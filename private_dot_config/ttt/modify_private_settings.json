@@ -10,9 +10,9 @@ def reject_constant(value):
 
 def select_theme(raw):
     if not raw.strip():
-        return '{\n  "theme": "dotfiles"\n}\n'
+        return '{\n  "theme": "ukiyo-e"\n}\n'
 
-    # Validate without converting numbers, then use their original bytes.
+    # Validate without converting numbers so the other settings keep their bytes.
     decoder = json.JSONDecoder(parse_int=str, parse_float=str, parse_constant=reject_constant)
     settings = decoder.decode(raw.lstrip(" \t\r\n"))
     if not isinstance(settings, dict):
@@ -39,13 +39,13 @@ def select_theme(raw):
 
     if field is not None:
         start, end, value = field
-        return raw if value == "dotfiles" else raw[:start] + '"dotfiles"' + raw[end:]
+        return raw if value == "ukiyo-e" else raw[:start] + '"ukiyo-e"' + raw[end:]
     separator = "," + raw[opening:first] if settings else ""
-    return raw[:first] + '"theme": "dotfiles"' + separator + raw[first:]
+    return raw[:first] + '"theme": "ukiyo-e"' + separator + raw[first:]
 
 
 try:
     updated = select_theme(sys.stdin.buffer.read().decode("utf-8"))
-except ValueError as error:
+except (ValueError, RecursionError) as error:
     sys.exit(f"ttt settings.json: {error}")
 sys.stdout.buffer.write(updated.encode("utf-8"))

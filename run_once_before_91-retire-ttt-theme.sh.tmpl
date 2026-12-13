@@ -1,0 +1,107 @@
+#!/bin/sh
+# Clear the old selection before removing the theme; leave new installs alone.
+set -eu
+python3 - {{ .chezmoi.destDir | shellQuote }} "$@" <<'PY'
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+import tempfile
+
+
+def reject_constant(value):
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
+def clear_theme(raw):
+    # Splice just the legacy fields so settings (including numbers) keep their bytes.
+    whitespace = re.compile(r"[ \t\r\n]*")
+
+    def skip_space(pos):
+        return whitespace.match(raw, pos).end()
+
+    decoder = json.JSONDecoder(parse_int=str, parse_float=str, parse_constant=reject_constant)
+    opening = skip_space(0)
+    if not isinstance(decoder.decode(raw[opening:]), dict):
+        raise ValueError("must contain a JSON object")
+
+    removals = []
+    previous_end = opening + 1
+    pending = None
+    pos = skip_space(previous_end)
+    while raw[pos] != "}":
+        key, end = decoder.raw_decode(raw, pos)
+        value, end = decoder.raw_decode(raw, skip_space(skip_space(end) + 1))
+        if key.lower() == "theme" and value == "dotfiles":
+            if pending is None:
+                pending = pos
+        else:
+            if pending is not None:
+                removals.append((pending, pos))
+                pending = None
+            previous_end = end
+        pos = skip_space(end)
+        if raw[pos] != ",":
+            break
+        pos = skip_space(pos + 1)
+    if pending is not None:
+        removals.append((previous_end, end))
+    for start, stop in reversed(removals):
+        raw = raw[:start] + raw[stop:]
+    return raw
+
+
+def existing(path, kind):
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        return None
+    if stat.S_ISLNK(mode):
+        raise ValueError(f"{path} is a symlink; back up and migrate it before applying")
+    if not kind(mode):
+        raise ValueError(f"{path} has an unexpected file type")
+    return mode
+
+
+def migrate(home, preview):
+    config = home / ".config"
+    ttt = config / "ttt"
+    if existing(config, stat.S_ISDIR) is None or existing(ttt, stat.S_ISDIR) is None:
+        return
+
+    settings = ttt / "settings.json"
+    theme = ttt / "themes/dotfiles.json"
+    mode = existing(settings, stat.S_ISREG)
+    has_theme = existing(theme.parent, stat.S_ISDIR) is not None and existing(theme, stat.S_ISREG) is not None
+    if mode is not None:
+        raw = settings.read_bytes()
+        try:
+            updated = clear_theme(raw.decode("utf-8")).encode("utf-8")
+        except (ValueError, RecursionError) as error:
+            raise ValueError(f"{settings}: {error}") from error
+        if updated != raw:
+            if not preview:
+                with tempfile.NamedTemporaryFile(dir=ttt, delete=False) as temp:
+                    try:
+                        temp.write(updated)
+                        temp.flush()
+                        os.fchmod(temp.fileno(), stat.S_IMODE(mode))
+                        os.replace(temp.name, settings)
+                    finally:
+                        Path(temp.name).unlink(missing_ok=True)
+            print(f"ttt: {'would clear' if preview else 'cleared'} legacy theme selection in {settings}")
+    if has_theme:
+        if not preview:
+            theme.unlink()
+        print(f"ttt: {'would remove' if preview else 'removed'} {theme}")
+
+preview = sys.argv[2:] == ["--preview"]
+if sys.argv[2:] and not preview:
+    sys.exit("Expected --preview or no arguments")
+try:
+    migrate(Path(sys.argv[1]), preview)
+except (OSError, ValueError) as error:
+    sys.exit(f"ttt: {error}")
+PY
