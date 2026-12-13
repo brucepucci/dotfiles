@@ -100,10 +100,9 @@ Launch directly in a core terminal instead of layering tmux underneath it.
 - **Reboot or loss of a terminal's program:** recovery restores kept shells,
   not running agents; it does not automatically rerun Pi. Use `pi -c` or
   `pi -r` to resume saved conversation context explicitly.
-- **Another device:** this desktop app is not an SSH TUI. Keep the
-  [tmux workflow](tmux.md) outside the app for SSH-first conversations,
-  or use `hc attach <terminal-id>` to attach to a core terminal from a
-  shell on the Mac. Access/security setup remains in the private
+- **Another device:** this desktop app is not an SSH TUI. Use
+  `hc attach <terminal-id>` to attach to a core terminal from a shell on
+  the Mac. Access/security setup remains in the private
   [ssh-setup runbook](https://github.com/brucepucci/ssh-setup), not here.
 
 ## Migrate from the legacy TUI

@@ -19,10 +19,7 @@
 #      prompt -- and none before the first prompt, on empty prompts, or
 #      after `clear`
 #   9. app appearance defaults and exact retirement of old managed themes
-#  11. the tmux config renders with pi's requirements intact: extended
-#      keys (Shift+Enter survives the tmux layer), OSC 52 clipboard,
-#      truecolor passthrough, mouse-wheel copy-mode scrollback, status-bar
-#      window separator — file-shape only; no tmux binary needed
+#  11. tmux is no longer installed or managed; existing configs survive upgrade
 #  12. pi runs directly with unchanged arguments, even with the retired
 #      force-wrap override set; the Homebrew self-update guard still runs
 #  13. desktop Herdr: app cask, telemetry off, word keys, legacy retirement,
@@ -110,7 +107,7 @@ chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
 for f in .zshrc .zprofile .config/zsh/ps1.zsh \
          .config/zsh-ghostty/.zshenv .config/ghostty/config \
          .config/herdr-app/settings.json \
-         .zsh/secrets.example.zsh .tmux.conf; do
+         .zsh/secrets.example.zsh; do
   [[ -f "$NEWHOME/$f" ]] || die "missing $f"
 done
 # The gitconfig renders gh's credential helper when gh is on the applying
@@ -128,28 +125,25 @@ else
   grep -q 'auth git-credential' "$NEWHOME/.gitconfig" \
     && die "~/.gitconfig: gh absent but a credential helper rendered anyway"
 fi
-# tmux.conf carries pi's documented requirements plus truecolor.
-# Checked by shape so CI needs no tmux binary.
-grep -q '^set -g extended-keys on$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: extended-keys off -- pi Shift+Enter breaks under tmux"
-grep -q '^set -g extended-keys-format csi-u$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: extended-keys-format must be csi-u (tmux >= 3.5)"
-grep -q '^set -g set-clipboard on$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: OSC 52 clipboard off -- yanks never reach remote clients"
-grep -qF "set -ga terminal-overrides ',*:RGB'" "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: no truecolor passthrough"
-grep -q '^set -g mouse on$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: mouse off -- the wheel arrives as arrow keys; no scrollback under tmux"
-grep -q '^set -g history-limit 10000$' "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: history-limit not 10000 -- the 2000 default truncates pi sessions"
-grep -qF "set -g window-status-format ' | #I:#W#{?window_flags,#{window_flags}, }'" \
-  "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: window list blends into the session name -- chezmoi-2 + 0 scans as chezmoi-20"
-grep -qF "set -g window-status-current-format ' | #I:#W#{?window_flags,#{window_flags}, }'" \
-  "$NEWHOME/.tmux.conf" \
-  || die "~/.tmux.conf: current-window entry lacks the separator -- session name blends into the window index"
 [[ ! -e "$NEWHOME/.zsh/secrets.zsh" ]] || die "~/.zsh/secrets.zsh was applied"
 ok "full tree rendered, diff empty, no secrets applied"
+
+step "existing tmux configuration stays unmanaged"
+! grep -Eq '^brew "tmux"' "$SOURCE/Brewfile" || die "Brewfile still installs tmux"
+[[ ! -e "$NEWHOME/.tmux.conf" && ! -e "$NEWHOME/.config/tmux" ]] \
+  || die "fresh apply installed tmux configuration"
+mkdir "$WORK/former-tmux-source"
+printf '%s\n' 'set -g extended-keys on' > "$WORK/former-tmux-source/dot_tmux.conf"
+chezmoi --source "$WORK/former-tmux-source" --destination "$NEWHOME" apply
+mkdir -p "$NEWHOME/.config/tmux"
+printf '%s\n' 'set -g mouse on' > "$WORK/personal-tmux.conf"
+cp "$WORK/personal-tmux.conf" "$NEWHOME/.config/tmux/tmux.conf"
+chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
+cmp -s "$WORK/former-tmux-source/dot_tmux.conf" "$NEWHOME/.tmux.conf" \
+  || die "apply changed the formerly managed tmux config"
+cmp -s "$WORK/personal-tmux.conf" "$NEWHOME/.config/tmux/tmux.conf" \
+  || die "apply changed the user-owned tmux config"
+ok "no fresh setup; both existing tmux configs preserved"
 
 step "editor migration: exact retirement on upgrade"
 grep -qx 'tap "eugenioenko/ttt"' "$SOURCE/Brewfile" \
@@ -500,12 +494,10 @@ ok "written in one shell, visible in the next"
 
 step "clipboard helpers: clipcopy/clippaste round-trip"
 # The oh-my-zsh clipboard pair, reimplemented in ~/.zshrc against
-# pbcopy/pbpaste (stock macOS -- the repo's one platform). Hermetic the
-# same way the delta and tmux cases are: fake pbcopy/pbpaste capture to
-# a file, so running the suite never clobbers the developer's real
-# clipboard. Comparisons against that file are byte-exact (cmp) -- a
-# $( )-stripped string compare cannot see a lost or extra trailing
-# newline. PATH is re-asserted INSIDE the payload because the login
+# pbcopy/pbpaste (stock macOS -- the repo's one platform). The shims use a
+# file so the suite never clobbers the developer's real clipboard. Compare
+# bytes with cmp: $( ) would strip trailing newlines. PATH is re-asserted
+# INSIDE the payload because the login
 # shell's path_helper rebuilds PATH from /etc/paths and would otherwise
 # bury the shims behind the real /usr/bin/pbcopy (wrap_zsh re-sets PATH
 # for the same reason). The bare-invocation case uses an explicit

@@ -87,10 +87,3 @@ infocmp -x xterm-ghostty | ssh user@host -- tic -x -o ~/.terminfo -
 ```
 
 Run it inside a Ghostty shell so `infocmp` can find the bundle entry.
-
-## Division of labor with tmux
-
-Local window management — windows, splits, tabs — stays Ghostty's job.
-tmux exists only to make sessions **detachable** (reattach from a phone
-over SSH). Ghostty and tmux never fight over the same responsibility; see
-[tmux.md](tmux.md).

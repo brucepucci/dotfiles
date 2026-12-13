@@ -36,6 +36,11 @@ docs/
 .zcompdump*
 .zsh/secrets.zsh
 
+# Existing tmux settings belong to the user; never import or retire them.
+.tmux.conf
+.config/tmux
+.config/tmux/**
+
 # Only the SSH address book is managed, regardless of credential filenames.
 # private_ source prefixes are permissions, NOT encryption. Keep the parent
 # directory traversable so hosts.conf can still be imported and applied.

@@ -128,11 +128,9 @@ if [[ -r $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; 
   # Suggestion shortcuts, everything else stock. In Ghostty the
   # ctrl-modified Enters arrive in the modifyOtherKeys CSI form
   # (esc[27;N;13~, N = 1 + ctrl 4 + alt 2) -- legacy bytes cannot express
-  # ctrl on enter -- and OUTSIDE Ghostty ctrl+enter is byte-identical to
-  # plain enter, so these chords are Ghostty-scoped by nature: ctrl+enter
-  # runs the suggestion as-is, ctrl+option+enter accepts it without
-  # running. The csi-u twins (esc[13;5u / esc[13;7u) cover tmux, whose
-  # extended-keys csi-u forwarding re-encodes the chords for panes.
+  # ctrl on enter). Ctrl+Enter runs the suggestion as-is; Ctrl+Option+Enter
+  # accepts it without running. Also accept CSI-u from terminals and
+  # multiplexers that send modified Enter that way.
   # Everything else keeps its stock behavior -- including the unbound
   # shift variants (esc[27;2;13~ / esc[27;4;13~), which in Ghostty
   # self-insert literal digits if pressed; an accepted trade, do not
@@ -204,8 +202,8 @@ alias grep='grep --color=auto'
 # every terminal and interactive SSH session into the Mac has them (a
 # scripted `ssh host clipcopy` runs a shell that sources no .zshrc --
 # use pbcopy there). They read and write the Mac's own pasteboard; the
-# other direction (onto the VIEWING device's clipboard over SSH) stays
-# tmux's OSC 52 copy-mode job (docs/tmux.md).
+# other direction (onto the VIEWING device's clipboard over SSH) is not
+# handled by these helpers.
 clipcopy() {
   emulate -L zsh
   local usage="usage: <command> | clipcopy  |  clipcopy <file>"

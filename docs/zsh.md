@@ -88,7 +88,7 @@ fields. On top of that:
 | `Alt-←` / `Alt-→` | Word jumping (Ghostty works out of the box; no option-as-alt setting needed) |
 | `Alt-⌫` | Kill previous word |
 | `Alt-⌦` (fn+Delete) | Kill **next** word — matches pi's `alt+delete`; both CSI and Esc-prefixed encodings are bound |
-| `Ctrl-Enter` | Run the visible autosuggestion **as-is** (Ghostty + tmux only — legacy bytes can't express ctrl on Enter) |
+| `Ctrl-Enter` | Run the visible autosuggestion **as-is** (requires modifyOtherKeys or CSI-u; legacy bytes can't express Ctrl on Enter) |
 | `Ctrl-Option-Enter` | Accept the suggestion without running it (same scope) |
 
 The suggestion chords only do their thing when the suggestion is complete
@@ -146,15 +146,13 @@ reach is interactive shells: every terminal and every interactive SSH session in
 (the repo's remote story). A scripted `ssh host clipcopy < file` runs a
 non-interactive shell that sources no `.zshrc` (and this repo ships no
 `~/.zshenv` to put anything on that shell's PATH) — use `pbcopy` there.
-The other direction, getting tmux copy-mode yanks onto the *viewing*
-device's clipboard over SSH, stays tmux's OSC 52 job (see
-[tmux.md](tmux.md)).
+These helpers do not write to the viewing device's clipboard over SSH.
 
 ## Pi update guard
 
 The `pi()` function rejects self-updates of the Homebrew binary and
 otherwise runs Pi directly with its original arguments. See
-[updates](pi.md#launch-and-updates) and [manual tmux sessions](tmux.md).
+[updates](pi.md#launch-and-updates).
 
 The legacy `herdr()` wrapper is retired. Homebrew installs the desktop
 app cask; the vendor app/core update UI owns ongoing updates. See

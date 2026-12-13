@@ -3,7 +3,7 @@
 A chezmoi-managed terminal setup for an **agent-first** workflow:
 [`ttt`](https://github.com/eugenioenko/ttt) for editing, Git/delta and lazygit
 for review, and one zsh shell shared by every terminal and SSH session.
-Ghostty, tmux, and Herdr desktop/core keep that workflow portable. The
+Ghostty and Herdr desktop/core keep that workflow portable. The
 [pi](https://github.com/earendil-works/pi) coding agent uses GPT-6.1 Terra with
 medium reasoning through ChatGPT/Codex by default, with Z.ai's GLM as an alternative.
 
@@ -26,7 +26,6 @@ New to the repo? Each tool has its own page in [docs/](docs/):
 | ttt | [docs/ttt.md](docs/ttt.md) | editor launcher, local and SSH checks, migration from Neovim |
 | zsh | [docs/zsh.md](docs/zsh.md) | the one-shell design, history, prompt, shell keybindings & aliases, clipboard helpers, Pi update guard, secrets |
 | Ghostty | [docs/ghostty.md](docs/ghostty.md) | SSH terminfo auto-install, the font, and default keys |
-| tmux + SSH | [docs/tmux.md](docs/tmux.md) | detachable sessions, the phone/SSH workflow, the managed config explained |
 | SSH address book | [docs/ssh.md](docs/ssh.md) | shared Mac host aliases, local credentials, canonical host identities |
 | Herdr | [docs/herdr.md](docs/herdr.md) | herdr-app desktop + herdr-core backend, native Pi status, legacy TUI migration |
 | Git tooling | [docs/git.md](docs/git.md) | gitconfig, delta, lazygit, gh — the shell side |
@@ -53,10 +52,8 @@ The decisions, so future-you doesn't have to re-derive them:
 - **Secrets never enter the repo.** `~/.zsh/secrets.zsh` (unmanaged,
   listed in `.chezmoiignore`) holds the keys; pi's `auth.json` and session
   transcripts are unmanaged too.
-- **tmux only for detachability.** Local windows are Ghostty's job; tmux
-  keeps manually started sessions alive across disconnects. In
-  [Herdr](docs/herdr.md), core keeps terminals running; launch Pi directly
-  so its native status reports reach the Agents panel.
+- **Pi runs directly.** In [Herdr](docs/herdr.md), core keeps terminals running
+  and receives Pi's native status reports. No automatic session wrapper.
 
 ## New machine
 
@@ -126,7 +123,6 @@ an edit in this repo plus `chezmoi apply`.
 | `~/.local/bin/ttt-editor` | Blocking ttt launcher for `EDITOR` and `VISUAL` | [ttt.md](docs/ttt.md) |
 | `~/.config/ttt/settings.json` (`theme` only) | Pins ttt to its built-in Ukiyo-e theme | [ttt.md](docs/ttt.md#appearance) |
 | `~/.config/ghostty/config` | Cursor Light/Vague follows macOS; SSH terminfo auto-install; no shell settings | [ghostty.md](docs/ghostty.md) |
-| `~/.tmux.conf` | Detachable sessions: pi's extended-keys, OSC 52 clipboard, truecolor | [tmux.md](docs/tmux.md) |
 | `~/.ssh/hosts.conf` | Shared outbound aliases and canonical host-key names; no credentials or server authorization | [ssh.md](docs/ssh.md) |
 | `~/.config/herdr-app/settings.json` | Herdr telemetry off and Paper/Ink themes; four word keys patched on apply, other keys/core/runtime unmanaged | [herdr.md](docs/herdr.md) |
 | `~/.gitconfig`, `~/.config/git/ignore` | Identity, delta pager, zdiff3 conflicts | [git.md](docs/git.md) |
@@ -195,30 +191,14 @@ The test pyramid and rollback are in
 
 ## Picking up from another device (SSH)
 
-Pi runs in the current terminal. To keep a conversation running after
-closing a plain terminal or disconnecting SSH, start a
-[tmux session](docs/tmux.md) first: `tmux new -s work`, then `pi`. Detach
-with `Ctrl-b d` and rejoin from a shell on the Mac with `tmux a -t work`.
+To keep a conversation running when you close the app, start Pi in a
+[Herdr core terminal](docs/herdr.md). From a shell on the Mac, including over
+SSH, use `hc attach <terminal-id>` to rejoin it. If the process has stopped,
+`pi -c` resumes the latest saved conversation instead. See [docs/ssh.md](docs/ssh.md)
+for the SSH boundary and infrastructure runbook.
 
-**Or use [Herdr desktop/core](docs/herdr.md):** open an app terminal and
-type `pi` — it runs bare, and native status reports feed the Agents panel.
-Closing the app leaves core terminals running; reboot recovery restores
-kept shells, not agents. The desktop app is not an SSH TUI: from another
-device use tmux outside the app, or `hc attach <terminal-id>` from a shell
-on the Mac. Pick one persistence layer per conversation, not both layered.
-
-Why this works from anywhere: the SSH session reads the same `~/.zshrc`
-as the desk terminal (same history, same prompt). The prompt's ANSI
-colors come from the viewing terminal's palette.
-
-Getting in: enable **Remote Login** (System Settings → General → Sharing);
-use Blink Shell or Termius on the phone; put both ends on
-[Tailscale](https://tailscale.com) when away from home — **never expose
-port 22 to the internet**; keep the Mac awake with `caffeinate -dims`
-(a sleeping Mac refuses SSH). Forgot to start under tmux? Every pi
-conversation auto-saves — `pi -c` resumes the latest from any machine.
-See [docs/tmux.md](docs/tmux.md) for the full handoff walkthrough and
-troubleshooting.
+Existing tmux installs, configuration, and sessions stay in place. This repo
+no longer installs or configures tmux, or launches Pi inside it.
 
 ## Quick reference
 
@@ -228,7 +208,6 @@ troubleshooting.
 | Run the test suite | `scripts/smoke-test.sh` |
 | Change the terminal palette | Use the terminal app's settings |
 | Edit a file / open a project | `ttt <file>` / `ttt .` |
-| List / rejoin manual tmux sessions | `tmux ls` / `tmux a -t <name>` |
 | Herdr desktop / core terminal attach | Open Herdr / `hc attach <terminal-id>` — see [docs/herdr.md](docs/herdr.md) |
 | Resume last pi conversation | `pi -c` |
 | The maintainer's guide | [docs/developing.md](docs/developing.md) |
@@ -272,9 +251,6 @@ and is unavailable in unrelated projects; it points to AGENTS.md and
 - **Big behavioral change coming?** Tier-2 it first: a disposable macOS
   VM via tart, run the new-machine steps inside —
   [docs/developing.md](docs/developing.md)'s test pyramid.
-- **Rotated keys** in `~/.zsh/secrets.zsh`? Panes inherit the tmux
-  *server's* environment, snapshotted at server start: `tmux kill-server`
-  (ends live conversations), then start fresh.
 - **chezmoi behaving oddly?** `chezmoi doctor`.
 
 Rollback paths are in the next section; the full task runbooks live in

@@ -25,8 +25,8 @@ The pieces, kept deliberately separate:
 ## Launch and updates
 
 `pi` runs directly in the current terminal and uses its own light/dark
-selection. For a process that survives disconnects, start Pi inside a
-[manual tmux session](tmux.md) or a [Herdr core terminal](herdr.md).
+selection. Start it inside a [Herdr core terminal](herdr.md) to keep the
+process running when the app closes. This repo does not wrap Pi in tmux.
 
 The shell function only guards `pi update`: Homebrew owns the binary, so
 use `brew upgrade pi-coding-agent` to update Pi itself. The function allows

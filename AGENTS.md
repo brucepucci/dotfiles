@@ -7,8 +7,8 @@ or anything else that reads the cross-agent AGENTS.md convention).
 
 A chezmoi-managed dotfiles repo for an agent-focused terminal workflow:
 ttt, the zsh shell shared by every terminal and SSH session, Ghostty
-(SSH terminfo), Git tooling (delta, lazygit), tmux (detachable
-sessions), Herdr desktop/core, and the pi coding agent (GPT-6 via
+(SSH terminfo), Git tooling (delta, lazygit), Herdr desktop/core, and the
+pi coding agent (GPT-6 via
 ChatGPT/Codex by default, with Z.ai/GLM also available).
 
 `docs/` at the repo root (never installed -- see `.chezmoiignore`) holds one
@@ -55,7 +55,7 @@ dot_zshrc                  # interactive shell: options, history, aliases,
                             # sourced LAST (it wraps ZLE widgets at load).
                             # Ctrl+Enter runs the autosuggestion as-is,
                             # Ctrl+Option+Enter accepts (both no-ops else;
-                            # Ghostty-scoped, csi-u twins for tmux);
+                            # modifyOtherKeys and CSI-u encodings);
                             # Option+forward-delete (fn+Delete) kills the
                             # next word (pi parity).
 dot_zprofile               # login-shell PATH (Homebrew, ~/.local/bin)
@@ -66,11 +66,6 @@ private_dot_ssh/private_hosts.conf # Mac SSH address book only; ~/.ssh/config,
                             # remain unmanaged (docs/ssh.md); offline alias,
                             # identity-separation, and custom-key import
                             # boundary checks run in the smoke test
-dot_tmux.conf              # tmux, minimal on purpose: pi's extended-keys
-                            # (Shift+Enter survives the tmux layer) + OSC52
-                            # clipboard + truecolor + mouse-wheel copy-mode
-                            # scrollback. Detach/reattach only --
-                            # local window management stays Ghostty's job
 private_dot_zsh/secrets.example.zsh   # template for ~/.zsh/secrets.zsh
 private_dot_config/ttt/modify_private_settings.json # pin built-in Ukiyo-e only
 run_once_before_91-retire-ttt-theme.sh.tmpl # one-time removal of legacy ttt theme/selection
@@ -118,6 +113,8 @@ change only makes sense on another OS, it does not belong here.
 are the only shell config; every terminal and SSH session reads them. The
 Ghostty config sets nothing shell-related — do not reintroduce a ZDOTDIR or
 shell env lines there. History is one shared file, `~/.zsh_history`.
+Pi runs directly in the current terminal; do not wrap it in tmux. Existing
+tmux installs, config, and sessions are user-owned and must be left alone.
 
 **Herdr: desktop + core only.** Homebrew installs `herdr-app`; explicit
 first-launch onboarding installs core (no formula). Vendor UI owns ongoing

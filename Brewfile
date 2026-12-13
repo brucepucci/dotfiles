@@ -46,13 +46,6 @@ brew "fastfetch"            # banner in ~/.zshrc (guarded, optional)
 # with the other secrets -- see README, new-machine step 5.
 brew "pi-coding-agent"
 
-# --- remote session continuity --------------------------------------------
-# tmux keeps sessions alive across disconnects: leave the desk, reattach
-# from a phone over SSH (README "Picking up from another device"). 3.5+ is
-# needed for extended-keys-format csi-u in ~/.tmux.conf; without those
-# settings pi's Shift+Enter collapses to plain Enter under tmux.
-brew "tmux"
-
 # --- macOS: the GUI pieces -----------------------------------------------
 # The zsh prompt and lazygit use Nerd Font glyphs. Ghostty ships one as its
 # default face, but Terminal.app and iTerm2 do not — without setting the

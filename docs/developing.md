@@ -100,8 +100,8 @@ the result the way real sessions do. It covers:
 - the prompt's git-marker spacing and blank-line rules
 - Ghostty follows macOS with two built-in themes; Pi and delta keep their
   default appearance; upgrades retire old files without changing personal themes
-- the tmux config's shape (extended keys, clipboard, truecolor — file
-  shape only, no tmux binary needed)
+- fresh installs don't add tmux configuration and upgrades leave existing
+  configuration untouched
 - Pi launch with fake Pi and tmux shims: Pi runs directly with unchanged
   arguments, and the shell guard refuses self-updates of the Homebrew binary
 - Herdr desktop migration: the Brewfile selects cask `herdr-app`, not the
@@ -192,9 +192,7 @@ leaves core terminals alive; reboot recovery restores kept shells, not agents.
 Add a variable to `~/.zsh/secrets.zsh` (unmanaged; template:
 `private_dot_zsh/secrets.example.zsh`, so update the example with a
 placeholder). Nothing else — `~/.zshrc` already sources the file. Rotate
-the real file on every machine. Note the tmux gotcha: panes inherit the
-tmux *server's* environment, so after rotating keys run
-`tmux kill-server` (ends live conversations) and start fresh.
+the real file on every machine and start a fresh shell to load it.
 
 ### pi self-bumps
 pi rewrites `~/.pi/agent/settings.json` (`lastChangelogVersion`, and
