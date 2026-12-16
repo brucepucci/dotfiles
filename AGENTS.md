@@ -125,9 +125,6 @@ dot_pi/agent/              # keybindings.json — word navigation/deletion defau
                             # with the model + effort at install (roles only;
                             # re-installed on every session switch;
                             # /builtin-header restores pi's own header);
-                            # extensions/private_pi-permission-system/
-                            # config.json — global approval policy, copied as-is
-                            # for the npm-installed permission gate (docs/pi.md)
 dot_agents/skills/         # personal Pi skills, installed as files in
                             # ~/.agents/skills/ for auto-discovery
 .agents/skills/chezmoi-runbook/SKILL.md # project-local verification skill;

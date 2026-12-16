@@ -145,7 +145,7 @@ an edit in this repo plus `chezmoi apply`.
 | `~/.gitconfig`, `~/.config/git/ignore` | Identity, delta pager, zdiff3 conflicts | [git.md](docs/git.md) |
 | `~/.config/lazygit/config.yml` | delta as lazygit's diff renderer | [git.md](docs/git.md) |
 | `~/.local/bin/delta-theme` | Appearance-aware delta wrapper | [git.md](docs/git.md) |
-| `~/.pi/agent/settings.json`, `keybindings.json`, `themes/`, `extensions/` | pi's settings, word-editing bindings, generated themes, managed extensions, and permission-system policy | [pi.md](docs/pi.md) |
+| `~/.pi/agent/settings.json`, `keybindings.json`, `themes/`, `extensions/` | pi's settings, word-editing bindings, generated themes, and managed extensions | [pi.md](docs/pi.md) |
 
 `chezmoi apply` installs `dot_agents/skills/` into **`~/.agents/skills/`**.
 Pi discovers `/skill:grilling`, `/skill:to-spec`, and `/skill:wait-what` there
@@ -284,7 +284,7 @@ and is unavailable in unrelated projects; it points to AGENTS.md and
   the latest (plus its model catalogs). Never `pi update` for the binary —
   the [shell guard](docs/pi.md#launch-and-updates) requires an explicit
   package or model target. For npm packages, `pi update --extensions`
-  updates all unpinned specs and `pi update npm:@gotgenes/pi-permission-system`
+  updates all unpinned specs and `pi update npm:@tintinweb/pi-subagents`
   updates just that package. Run from `$HOME` to update only user-scope packages, then
   restart pi to load changed code. This setup no longer checks for package
   updates or provides `/update-pi-packages`; updates are manual.

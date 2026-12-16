@@ -140,11 +140,6 @@ the result the way real sessions do. It covers:
   preservation of unrelated entries and locks, and an import boundary.
   Pi's real resource loader and prompt formatter check explicit-only discovery
   alongside the local runbook
-- the Pi approval policy: installed JSON is checked against the plain source.
-  With Pi and the permission extension installed locally, fixture calls cover
-  local and outside skill reads, credential denials under both HOME
-  spellings, ordinary Git inspection, and prompts for writes, deletes, and
-  literal shell output redirects. No tool bodies or model requests run.
 - retirement of the experimental global grilling copies, former global
   runbook skill, code review skill, and
   package-update prompt extension: apply removes installed copies on upgrades
@@ -239,28 +234,6 @@ chezmoi cd
 "$EDITOR" dot_pi/agent/settings.json.tmpl   # port defaultModel etc.
 chezmoi diff && chezmoi apply
 ```
-
-### Change the Pi approval policy
-
-Edit `dot_pi/agent/extensions/private_pi-permission-system/config.json`, the
-only policy file we maintain, and keep [the approval defaults](pi.md#approval-defaults)
-in step. Keep credential denials in both `path_read` and `path_write`, after
-`path_write`'s `*` fallback. Add a regression case in
-`scripts/test-pi-permissions.mjs` when changing the boundary.
-
-Run `scripts/smoke-test.sh` with the permission extension installed to check
-behavior (the test reports a skip if the package is missing; it never installs
-it). Rerun this check after updating the extension. Preview the managed change
-before applying it:
-
-```sh
-chezmoi --source="$PWD" diff ~/.pi/agent/extensions/pi-permission-system/config.json
-```
-
-After review, apply with the same chezmoi source, then `/reload` Pi. Check for
-configuration warnings. Use a scratch checkout to confirm a file read is quiet
-and an edit prompts; decline the edit if you're only testing. The offline test
-distinguishes headless asks from hard denials; it doesn't drive the TUI.
 
 ### Edit shell config
 Edit `dot_zshrc` / `dot_zprofile` / `ps1.zsh`, apply, and run the

@@ -18,7 +18,6 @@ The pieces, kept deliberately separate:
 | The chezmoi-runbook skill | `.agents/skills/chezmoi-runbook/SKILL.md` (`/skill:chezmoi-runbook`) | **repo-local only — never installed to HOME** |
 | The provider-usage extension | `dot_pi/agent/extensions/provider-usage.ts` → `~/.pi/agent/extensions/provider-usage.ts` | **yes — plain static file** |
 | The title-screen extension | `dot_pi/agent/extensions/title-screen.ts` → `~/.pi/agent/extensions/title-screen.ts` | **yes — plain static file** |
-| The permission-system package | `"packages"` in `dot_pi/agent/settings.json.tmpl` + `dot_pi/agent/extensions/private_pi-permission-system/config.json` | **yes — package entry and plain policy file** |
 | Subagents and Ponytail packages | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes — entries only; npm payloads unmanaged** |
 | Provider credentials | ChatGPT/Codex (default) via `/login`; Z.ai as an alternative via `ZAI_API_KEY` in `~/.zsh/secrets.zsh` or `/login` | **no — credentials are secrets, never in the repo** |
 
@@ -49,7 +48,6 @@ targetless runs, and unlisted flags.
   ],
   "theme": "dotfiles-light/dotfiles-dark",
   "packages": [
-    "npm:@gotgenes/pi-permission-system",
     "npm:@tintinweb/pi-subagents",
     "npm:@dietrichgebert/ponytail"
   ]
@@ -71,17 +69,10 @@ targetless runs, and unlisted flags.
 
 `packages` in `settings.json` carries npm-installed extensions:
 
-- **`@gotgenes/pi-permission-system`** — permission gates over tool, bash,
-  path, MCP, and skill access (`allow` / `ask` / `deny`; `path` rules cut
-  across every tool and bash at once, so a deny can't be overridden by a
-  per-tool allow). Unpinned, so `pi update --extensions` moves it — pin
-  with `npm:@gotgenes/pi-permission-system@<version>` to freeze it.
-
 - **`@tintinweb/pi-subagents`** — Claude Code-style child Pi sessions via
   the `Agent` tool, with foreground/background runs and built-in
   general-purpose, Explore, and Plan agents. Uses the package's defaults;
-  no custom agent configuration is managed here. Unpinned, like the
-  permission system; update with `pi update --extensions`. After restarting
+  no custom agent configuration is managed here. Unpinned; update with `pi update --extensions`. After restarting
   Pi, `/agents` opens agent management and settings.
 
 - **[`@dietrichgebert/ponytail`](https://github.com/DietrichGebert/ponytail)** —
@@ -89,58 +80,16 @@ targetless runs, and unlisted flags.
   mode; use `/ponytail status` to check it or `/ponytail off` to disable it
   for the current session. Unpinned, like the other npm packages.
 
-For the permission system, three distinct pieces, only two of them managed:
-
-| Piece | Where | Managed? |
-|---|---|---|
-| The settings entry | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes** |
-| The policy config | `~/.pi/agent/extensions/pi-permission-system/config.json`, source `dot_pi/agent/extensions/private_pi-permission-system/config.json` | **yes — copied as-is** |
-| The package payload | `~/.pi/agent/npm/…`, installed by `pi install npm:@gotgenes/pi-permission-system` | **no — npm's tree, ignored** |
-
-### Approval defaults
-
-Edit the [global policy file](../dot_pi/agent/extensions/private_pi-permission-system/config.json)
-for lasting changes. The `$schema` entry helps editors that support JSON
-schemas offer completion and validation; it does not change Pi's policy.
-
-| Action | Default |
-|---|---|
-| Read, search, or list local files inside or outside the project, including skills and supporting files | Allow, except protected paths. Reading a skill does not approve its commands. |
-| Common shell readers and ordinary Git inspection (`git status`, `git diff`, `git log`) | Allow the forms listed in the policy. Other commands ask. |
-| Create, edit, or delete files; redirect shell output to a literal file; run tests, builds, installs, or Git writes | Ask, even inside the project. |
-| Direct access to listed credential paths | Deny both reads and writes. This includes files under `.ssh/` and `.env` samples that match the listed patterns. |
-
-Credential denials cover the spellings listed in the policy. If a credential
-store is relocated or your Mac uses a different on-disk spelling (for example,
-`.ENV` instead of `.env`), add an explicit deny in both `path_read` and
-`path_write`.
-
-Use `y` to approve once (twice with the default confirmation setting). Session
-approvals expire with the session. We keep a single policy by convention:
-the extension still honors `config.local.json`, trusted project policy, and
-per-agent overrides, but this repo doesn't use them. Auto-approve stays off
-by default; opting into it bypasses prompts, not explicit denials.
-
-**This is an approval gate, not a sandbox.** Rules check paths the extension can
-identify, not every file a recursive search or subprocess opens. Computed shell
-redirects may not be recognized. Git inspection can run configured helpers,
-write local metadata, or fetch missing objects; use it in trusted checkouts.
-Use isolation for untrusted code or when credentials must be inaccessible.
-See [verification and rollout](developing.md#change-the-pi-approval-policy).
-
 On a **fresh machine**, `chezmoi apply` writes the package declarations,
 not the payloads. Pi installs missing packages when it starts or you run
 `/reload`, if online. To install explicitly after applying:
 
 ```bash
-pi install npm:@gotgenes/pi-permission-system
 pi install npm:@tintinweb/pi-subagents
 pi install npm:@dietrichgebert/ponytail
 ```
 
-`pi list` shows what's registered; the permission-system review log lands in
-`~/.pi/agent/extensions/pi-permission-system/logs/` (unmanaged,
-ignored).
+`pi list` shows what's registered.
 
 Update npm packages manually with `pi update --extensions` (run from `$HOME`
 to avoid updating project packages), then restart Pi to load changed code.
@@ -161,8 +110,7 @@ needed. Use the commands explicitly; none are advertised to the model:
 | `/skill:wait-what` | Re-pitch the last message in simplified technical English. |
 
 Edit the source files here, then `chezmoi apply` and `/reload` in open Pi
-sessions. Skill files follow the [global read policy](#approval-defaults).
-The imported files retain their MIT notices from
+sessions. The imported files retain their MIT notices from
 [Matt Pocock's skills](https://github.com/mattpocock/skills).
 
 ### Migrate from checkout symlinks
@@ -216,6 +164,7 @@ These global components are no longer installed; the runbook is now local:
 | Former global chezmoi-runbook skill (now project-local) | `~/.pi/agent/skills/chezmoi-runbook/` |
 | Vendored code review skill (`/skill:code-review-skill`, guides, templates, analyzer) | `~/.pi/agent/skills/code-review-skill/` |
 | Package-update prompt extension (`/update-pi-packages`, startup package checks) | `~/.pi/agent/extensions/package-update-prompt.ts` |
+| Former permission-system policy | `~/.pi/agent/extensions/pi-permission-system/config.json` |
 | Legacy Herdr TUI state reporter (Pi 1.5 reports status natively to core) | `~/.pi/agent/extensions/herdr-agent-state.ts` |
 
 `.chezmoiremove` removes these exact targets on existing installs; fresh
@@ -225,8 +174,11 @@ after applying to refresh discovery and unload removed extensions.
 The legacy Herdr config is also retired; its runtime/state stays untouched.
 See [Herdr migration](herdr.md#migrate-from-the-legacy-tui) before stopping
 or uninstalling the old TUI.
-The provider-usage and title-screen extensions and permission-system package
-remain globally configured; the runbook is only available in this repo.
+The old permission-system logs and npm payload are left untouched. Removing the
+package also removes its approval prompts and credential-path denials; use
+isolation when credentials must be inaccessible.
+The provider-usage and title-screen extensions remain globally configured; the
+runbook is only available in this repo.
 
 ## The provider-usage extension (managed)
 

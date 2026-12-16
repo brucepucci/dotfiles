@@ -6,6 +6,9 @@
 # Retire the formerly vendored Pi code review skill on existing installs.
 .pi/agent/skills/code-review-skill
 
+# Retire the permission policy without removing review logs or other user files.
+.pi/agent/extensions/pi-permission-system/config.json
+
 # Retire the package-update prompt extension on existing installs.
 .pi/agent/extensions/package-update-prompt.ts
 

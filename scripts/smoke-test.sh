@@ -288,7 +288,7 @@ source, home = map(Path, sys.argv[1:])
 assert not (home / 'gh/skills').exists(), 'fresh apply must not require or create a checkout'
 settings = json.loads((home / '.pi/agent/settings.json').read_text())
 assert settings['packages'] == [
-    'npm:@gotgenes/pi-permission-system', 'npm:@tintinweb/pi-subagents',
+    'npm:@tintinweb/pi-subagents',
     'npm:@dietrichgebert/ponytail',
 ], 'managed npm package declarations drifted'
 assert not (home / '.pi/agent/npm').exists(), 'apply installed Pi package payloads'
@@ -910,7 +910,7 @@ for u in "--self" "--force" "--all" "--approve" "--no-approve" \
     && die "pi update $u must be refused"
   [[ ! -s "$PLOG" ]] || die "pi update $u must not run pi"
 done
-for u in "--extensions" "--models" "npm:@gotgenes/pi-permission-system" \
+for u in "--extensions" "--models" "npm:@tintinweb/pi-subagents" \
          "--extension npm:@foo/bar"; do
   : > "$PLOG"
   run_pi "update $u" >/dev/null \
@@ -1049,14 +1049,15 @@ done
   || die "chezmoi file diff is not empty after extension cleanup"
 ok "retired extension removed; managed and unrelated user extensions preserved"
 
-step "Pi permission policy"
-# Exercise credential rules using both the symlinked HOME and its physical path.
-PERMISSIONS_HOME="$(cd "$WORK" && pwd -P)/home-alias"
-ln -s "$NEWHOME" "$PERMISSIONS_HOME"
-env -i HOME="$PERMISSIONS_HOME" PATH="$PATH" TMPDIR="$WORK" \
-  PI_CODING_AGENT_DIR="$PERMISSIONS_HOME/.pi/agent" ${PI_PACKAGE_DIR:+"PI_PACKAGE_DIR=$PI_PACKAGE_DIR"} \
-  node "$SOURCE/scripts/test-pi-permissions.mjs" "$PERMISSIONS_HOME" \
-  "${PI_PERMISSION_EXTENSION_DIR:-${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gotgenes/pi-permission-system}" \
-  || die "Pi permission policy harness failed"
+step "retired Pi permission policy"
+POLICY_DIR="$NEWHOME/.pi/agent/extensions/pi-permission-system"
+[[ ! -e "$POLICY_DIR/config.json" ]] || die "retired policy present on fresh install"
+mkdir -p "$POLICY_DIR/logs"
+printf 'old policy\n' > "$POLICY_DIR/config.json"
+printf 'review log\n' > "$POLICY_DIR/logs/review.log"
+chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
+[[ ! -e "$POLICY_DIR/config.json" ]] || die "apply did not remove retired policy"
+grep -qxF 'review log' "$POLICY_DIR/logs/review.log" || die "apply changed review logs"
+ok "retired policy removed; review logs preserved"
 
 printf '\nALL PASS\n'
