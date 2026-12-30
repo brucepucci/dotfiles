@@ -380,21 +380,8 @@ for t in dotfiles-light dotfiles-dark; do
   [[ -f "$NEWHOME/.pi/agent/themes/$t.json" ]] \
     || die "pi theme $t.json missing from ~/.pi/agent/themes"
 done
-# Pi's native startup defaults and ordered model/thinking cycle.
-python3 - "$NEWHOME/.pi/agent/settings.json" <<'PY'
-import json, sys
-from pathlib import Path
-
-settings = json.loads(Path(sys.argv[1]).read_text())
-assert settings['defaultProvider'] == 'openrouter'
-assert settings['defaultModel'] == 'mistralai/mistral-5-flash'
-assert settings['defaultThinkingLevel'] == 'medium'
-assert settings['enabledModels'] == [
-    'openrouter/mistralai/mistral-5-flash:max',
-    'openrouter/openai/gpt-6.2-sol:medium',
-    'openrouter/anthropic/claude-opus-5.6:high',
-], 'Pi model scope, order, or thinking levels drifted'
-PY
+node "$SOURCE/scripts/test-pi-model-scope.mjs" "$NEWHOME/.pi/agent/settings.json" \
+  || die "Pi model scope check failed"
 # Pi title-screen: installed, with its offline lifecycle harness.
 [[ -f "$NEWHOME/.pi/agent/extensions/title-screen.ts" ]] \
   || die "title-screen.ts missing from ~/.pi/agent/extensions"

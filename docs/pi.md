@@ -39,9 +39,9 @@ targetless runs, and unlisted flags.
   "defaultModel": "mistralai/mistral-5-flash",
   "defaultThinkingLevel": "medium",
   "enabledModels": [
-    "openrouter/mistralai/mistral-5-flash:max",
-    "openrouter/openai/gpt-6.2-sol:medium",
-    "openrouter/anthropic/claude-opus-5.6:high"
+    "openrouter/mistralai/mistral-5-flas[h]:max",
+    "openrouter/openai/gpt-6.2-so[l]:medium",
+    "openrouter/anthropic/claude-opus-5.[6]:high"
   ],
   "theme": "dotfiles-light/dotfiles-dark",
   "packages": [
@@ -71,9 +71,12 @@ account restrictions can affect which models are available to your key.
 With the three models available, Pi starts on Flash at `max`. `Ctrl+P`
 cycles through Flash (`max`), Sol (`medium`), and Opus (`high`) in that order.
 The suffixes apply to scoped startup and cycling, not manual `/model`
-selection. The global thinking fallback is unchanged. The scope is not an
-access restriction: other credentials stay untouched, and resumed sessions
-may retain their previous model and thinking level.
+selection. The bracketed characters make each entry an exact-match glob,
+so an unavailable model is skipped rather than replaced by a similarly
+named variant. If none match (for example, before OpenRouter sign-in), Pi
+falls back to its normal startup selection and cycles all available models.
+The scope is not an access restriction: other credentials stay untouched,
+and resumed sessions may retain their previous model and thinking level.
 
 ## Packages (npm extensions)
 
