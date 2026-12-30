@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PI_PACKAGE_DIR } from "./lib/pi-package-dir.mjs";
 
@@ -29,18 +29,18 @@ const { RpcClient } = await import(
   pathToFileURL(join(PI_PACKAGE_DIR, "dist/modes/rpc/rpc-client.js")).href);
 const models = expected.flatMap(([id]) => [id, `${id}:batch`])
   .map((id) => ({ provider, id, name: id }));
-const resolve = (available) => resolveModelScopeFromModels(settings.enabledModels, available)
+const scopeFrom = (available) => resolveModelScopeFromModels(settings.enabledModels, available)
   .scopedModels.map(({ model, thinkingLevel }) => [model.id, thinkingLevel]);
-assert.deepEqual(resolve(models), expected);
+assert.deepEqual(scopeFrom(models), expected);
 for (const [missing] of expected) {
-  assert.deepEqual(resolve(models.filter(({ id }) => id !== missing)),
+  assert.deepEqual(scopeFrom(models.filter(({ id }) => id !== missing)),
     expected.filter(([id]) => id !== missing), `${missing} must not fall back to a variant`);
 }
 console.log("PASS: Pi resolves the ordered scope and skips unavailable models");
 
 const home = mkdtempSync(join(tmpdir(), "pi-model-scope-"));
 const pi = new RpcClient({
-  cliPath: join(PI_PACKAGE_DIR, "dist/cli.js"),
+  cliPath: resolve(PI_PACKAGE_DIR, "dist/cli.js"),
   cwd: home,
   env: { HOME: home, OPENROUTER_API_KEY: "test-only" },
   args: ["--agent-dir", home, "--offline", "--no-session", "--no-approve", "--no-extensions", "--no-skills"],
