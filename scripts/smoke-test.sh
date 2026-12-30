@@ -380,7 +380,8 @@ for t in dotfiles-light dotfiles-dark; do
   [[ -f "$NEWHOME/.pi/agent/themes/$t.json" ]] \
     || die "pi theme $t.json missing from ~/.pi/agent/themes"
 done
-node "$SOURCE/scripts/test-pi-model-scope.mjs" "$NEWHOME/.pi/agent/settings.json" \
+env -i PATH="$PATH" ${PI_PACKAGE_DIR+PI_PACKAGE_DIR="$PI_PACKAGE_DIR"} \
+  node "$SOURCE/scripts/test-pi-model-scope.mjs" "$NEWHOME/.pi/agent/settings.json" \
   || die "Pi model scope check failed"
 # Pi title-screen: installed, with its offline lifecycle harness.
 [[ -f "$NEWHOME/.pi/agent/extensions/title-screen.ts" ]] \

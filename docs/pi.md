@@ -64,12 +64,14 @@ targetless runs, and unlisted flags.
 
 ### Model cycle
 
-Run `/login openrouter` in Pi, finish sign-in in your browser, then start a
-fresh Pi process. Set privacy preferences and spending limits in OpenRouter;
-account restrictions can affect which models are available to your key.
+Run `/login openrouter` in Pi. Choose **Sign in with OpenRouter** to finish
+in your browser, or choose the API-key option for a key you already have.
+Then start a fresh Pi process. Set privacy preferences and spending limits in
+OpenRouter; account restrictions can affect which models your key can use.
 
-With the three models available, Pi starts on Flash at `max`. `Ctrl+P`
-cycles through Flash (`max`), Sol (`medium`), and Opus (`high`) in that order.
+With the managed settings applied and all three models available, Pi starts
+on Flash at `max`. `Ctrl+P` cycles through Flash (`max`), Sol (`medium`), and
+Opus (`high`) in that order.
 The suffixes apply to scoped startup and cycling, not manual `/model`
 selection. The bracketed characters make each entry an exact-match glob,
 so an unavailable model is skipped rather than replaced by a similarly
@@ -260,7 +262,7 @@ Inside a conversation:
 |---|---|
 | `Shift+Enter` | Newline without submitting (inside tmux, requires extended keys) |
 | `Alt-⌦` (alt+delete) | Kill next word — matched in zsh for parity |
-| `/model` | Change model; **Ctrl+S** in that picker saves it as the default (that's what drifts settings.json) |
+| `/model` | **Enter** selects a model for this session. **Ctrl+S** saves it as the startup default and can add it to the cycle, changing the installed settings until the next apply. |
 | `/login openrouter` | Sign in to the provider used by the managed model cycle |
 | `/export` | Read-only HTML dump of the conversation |
 

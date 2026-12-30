@@ -1,6 +1,7 @@
-// Check the rendered defaults, then exercise Pi's resolver without credentials or network.
+// Check the rendered defaults, then exercise Pi offline with a dummy key.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PI_PACKAGE_DIR } from "./lib/pi-package-dir.mjs";
@@ -18,12 +19,14 @@ assert.equal(settings.defaultThinkingLevel, "medium");
 assert.deepEqual(settings.enabledModels, expected.map(([id, level]) =>
   `${provider}/${id.slice(0, -1)}[${id.at(-1)}]:${level}`));
 
-const modulePath = join(PI_PACKAGE_DIR, "dist/core/model-resolver.js");
-if (!existsSync(modulePath)) {
-  console.log("SKIP: Pi resolver not installed; rendered model settings checked");
+if (!existsSync(join(PI_PACKAGE_DIR, "package.json"))) {
+  console.log("SKIP: Pi not installed; rendered model settings checked");
   process.exit(0);
 }
-const { resolveModelScopeFromModels } = await import(pathToFileURL(modulePath).href);
+const { resolveModelScopeFromModels } = await import(
+  pathToFileURL(join(PI_PACKAGE_DIR, "dist/core/model-resolver.js")).href);
+const { RpcClient } = await import(
+  pathToFileURL(join(PI_PACKAGE_DIR, "dist/modes/rpc/rpc-client.js")).href);
 const models = expected.flatMap(([id]) => [id, `${id}:batch`])
   .map((id) => ({ provider, id, name: id }));
 const resolve = (available) => resolveModelScopeFromModels(settings.enabledModels, available)
@@ -34,3 +37,30 @@ for (const [missing] of expected) {
     expected.filter(([id]) => id !== missing), `${missing} must not fall back to a variant`);
 }
 console.log("PASS: Pi resolves the ordered scope and skips unavailable models");
+
+const home = mkdtempSync(join(tmpdir(), "pi-model-scope-"));
+const pi = new RpcClient({
+  cliPath: join(PI_PACKAGE_DIR, "dist/cli.js"),
+  cwd: home,
+  env: { HOME: home, OPENROUTER_API_KEY: "test-only" },
+  args: ["--agent-dir", home, "--offline", "--no-session", "--no-approve", "--no-extensions", "--no-skills"],
+});
+try {
+  copyFileSync(process.argv[2], join(home, "settings.json"));
+  await pi.start();
+  const check = (state, [id, level]) => {
+    assert.equal(state?.model?.provider, provider);
+    assert.equal(state.model.id, id);
+    assert.equal(state.thinkingLevel, level, `effective thinking level for ${id}`);
+  };
+  check(await pi.getState(), expected[0]);
+  for (const target of [...expected.slice(1), expected[0]]) {
+    const state = await pi.cycleModel();
+    assert.ok(state?.isScoped, "Pi must cycle within the configured scope");
+    check(state, target);
+  }
+  console.log("PASS: Pi starts and cycles with the requested thinking levels");
+} finally {
+  await pi.stop();
+  rmSync(home, { recursive: true, force: true });
+}
