@@ -2,9 +2,8 @@
 
 [`pi`](https://github.com/earendil-works/pi) is the terminal coding agent
 this whole setup orbits: an agent you converse with in the terminal, which
-reads files, runs commands, and edits code. By default it runs GPT-6.1 Terra
-with medium reasoning through ChatGPT/Codex. The scoped models and their
-reasoning levels are listed below. Run Pi in one split, with
+reads files, runs commands, and edits code. By default it runs Mistral 5
+Flash at max thinking via OpenRouter. Run Pi in one split, with
 [ttt](ttt.md) or [Git/lazygit](git.md) in another for editing or review.
 
 The pieces, kept deliberately separate:
@@ -16,10 +15,9 @@ The pieces, kept deliberately separate:
 | Word-editing bindings | `dot_pi/agent/keybindings.json` → `~/.pi/agent/keybindings.json` | **yes — plain static file** |
 | Personal skills | `dot_agents/skills/` → `~/.agents/skills/` | **yes — plain files, explicit commands only** |
 | The chezmoi-runbook skill | `.agents/skills/chezmoi-runbook/SKILL.md` (`/skill:chezmoi-runbook`) | **repo-local only — never installed to HOME** |
-| The provider-usage extension | `dot_pi/agent/extensions/provider-usage.ts` → `~/.pi/agent/extensions/provider-usage.ts` | **yes — plain static file** |
 | The title-screen extension | `dot_pi/agent/extensions/title-screen.ts` → `~/.pi/agent/extensions/title-screen.ts` | **yes — plain static file** |
 | Subagents and Ponytail packages | `"packages"` in `dot_pi/agent/settings.json.tmpl` | **yes — entries only; npm payloads unmanaged** |
-| Provider credentials | ChatGPT/Codex (default) via `/login`; Z.ai as an alternative via `ZAI_API_KEY` in `~/.zsh/secrets.zsh` or `/login` | **no — credentials are secrets, never in the repo** |
+| Provider credentials | OpenRouter via `/login openrouter` → `~/.pi/agent/auth.json` | **no — credentials are secrets, never in the repo** |
 
 ## Launch and updates
 
@@ -37,14 +35,13 @@ targetless runs, and unlisted flags.
 
 ```json
 {
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.1-terra",
+  "defaultProvider": "openrouter",
+  "defaultModel": "mistralai/mistral-5-flash",
   "defaultThinkingLevel": "medium",
   "enabledModels": [
-    "openai-codex/gpt-6-luna:max",
-    "openai-codex/gpt-6.1-terra:medium",
-    "openai-codex/gpt-6.2-sol:high",
-    "openai-codex/gpt-6.2-astra:high"
+    "openrouter/mistralai/mistral-5-flash:max",
+    "openrouter/openai/gpt-6.2-sol:medium",
+    "openrouter/anthropic/claude-opus-5.6:high"
   ],
   "theme": "dotfiles-light/dotfiles-dark",
   "packages": [
@@ -64,6 +61,19 @@ targetless runs, and unlisted flags.
   template-sourced, `chezmoi re-add` skips it: after changing defaults via
   `/model`, fold them into `dot_pi/agent/settings.json.tmpl` by hand (see
   [developing.md](developing.md#pi-self-bumps)).
+
+### Model cycle
+
+Run `/login openrouter` in Pi, finish sign-in in your browser, then start a
+fresh Pi process. Set privacy preferences and spending limits in OpenRouter;
+account restrictions can affect which models are available to your key.
+
+With the three models available, Pi starts on Flash at `max`. `Ctrl+P`
+cycles through Flash (`max`), Sol (`medium`), and Opus (`high`) in that order.
+The suffixes apply to scoped startup and cycling, not manual `/model`
+selection. The global thinking fallback is unchanged. The scope is not an
+access restriction: other credentials stay untouched, and resumed sessions
+may retain their previous model and thinking level.
 
 ## Packages (npm extensions)
 
@@ -164,6 +174,7 @@ These global components are no longer installed; the runbook is now local:
 | Former global chezmoi-runbook skill (now project-local) | `~/.pi/agent/skills/chezmoi-runbook/` |
 | Vendored code review skill (`/skill:code-review-skill`, guides, templates, analyzer) | `~/.pi/agent/skills/code-review-skill/` |
 | Package-update prompt extension (`/update-pi-packages`, startup package checks) | `~/.pi/agent/extensions/package-update-prompt.ts` |
+| Provider-usage extension (plan quota and output tokens per second) | `~/.pi/agent/extensions/provider-usage.ts` |
 | Former permission-system policy | `~/.pi/agent/extensions/pi-permission-system/config.json` |
 | Legacy Herdr TUI state reporter (Pi 1.5 reports status natively to core) | `~/.pi/agent/extensions/herdr-agent-state.ts` |
 
@@ -177,44 +188,7 @@ or uninstalling the old TUI.
 The old permission-system logs and npm payload are left untouched. Removing the
 package also removes its approval prompts and credential-path denials; use
 isolation when credentials must be inaccessible.
-The provider-usage and title-screen extensions remain globally configured; the
-runbook is only available in this repo.
-
-## The provider-usage extension (managed)
-
-`dot_pi/agent/extensions/provider-usage.ts` is a global extension (pi
-auto-discovers `~/.pi/agent/extensions/`) that adds one footer row below
-pi's built-in stats, for whichever provider owns the active model:
-
-```
-z.ai pro · 5h 3% (resets 14:32) · week 28% (resets Sat 09:07) · 37 tok/s
-gpt plus · 5h 16% (resets 14:32) · week 3% (resets Sat 09:07) · 55 tok/s
-```
-
-- **tok/s** is output tokens per second — session average (generated
-tokens ÷ generation time, anchored at the first streamed token so
-time-to-first-token stays out of the average — the usual convention),
-accumulated from pi's message events. Appears after the first response.
-- **z.ai quota** comes from `api.z.ai/api/monitor/usage/quota/limit` (the
-endpoint the z.ai console itself calls), keyed by `auth.json`'s zai entry
-or `ZAI_API_KEY`. Shows the 5-hour and weekly windows with reset times.
-- **claude quota** comes from Anthropic's OAuth usage endpoint and only
-exists when pi is `/login`-ed into Claude Pro/Max with OAuth (an API-key
-auth has no plan limits and is skipped). Note pi's own docs: harness
-usage draws from extra usage billed per token, not plan limits — the
-claude numbers reflect overall plan headroom (Claude Code, claude.ai),
-not what pi consumes.
-- **gpt quota** comes from `chatgpt.com/backend-api/wham/usage` (what the
-Codex CLI reads) and only exists when pi is `/login`-ed into ChatGPT
-Plus/Pro — pi's ChatGPT-plan provider id is `openai-codex`. The plain
-API-key `openai` provider is metered billing, has no plan limits, and
-stays hidden.
-
-Quota polls every 60s (active provider only) and on model switches;
-failed polls keep the last known-good quota, which ages out after ten
-minutes. Fetches are aborted on session teardown and failures never
-block pi. Colors reuse pi's theme (dim
-labels; warning >70%, error >90% — the same thresholds as the context %).
+Pi's built-in footer and the title-screen extension remain.
 
 ## The title-screen extension (managed)
 
@@ -235,7 +209,7 @@ one-liner instead of a wrapped block:
   ████████    ████
   ████        ████
   ████        ████
-  gpt-6.1-terra · medium
+  mistralai/mistral-5-flash · max
 ```
 
 - The glyph is the pi logo mark itself (pi.dev's logo: a squared "P"
@@ -284,7 +258,7 @@ Inside a conversation:
 | `Shift+Enter` | Newline without submitting (inside tmux, requires extended keys) |
 | `Alt-⌦` (alt+delete) | Kill next word — matched in zsh for parity |
 | `/model` | Change model; **Ctrl+S** in that picker saves it as the default (that's what drifts settings.json) |
-| `/login` | Choose ChatGPT/Codex for the default provider, or Z.ai as an alternative; Z.ai credentials in `auth.json` take precedence over `ZAI_API_KEY` |
+| `/login openrouter` | Sign in to the provider used by the managed model cycle |
 | `/export` | Read-only HTML dump of the conversation |
 
 From the shell:

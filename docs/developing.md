@@ -141,20 +141,18 @@ the result the way real sessions do. It covers:
   Pi's real resource loader and prompt formatter check explicit-only discovery
   alongside the local runbook
 - retirement of the experimental global grilling copies, former global
-  runbook skill, code review skill, and
-  package-update prompt extension: apply removes installed copies on upgrades
-  without touching unrelated user skills or extensions or the local runbook
-- the provider-usage pi extension: installed into the scratch HOME, with
-  its unit harness (`scripts/test-provider-usage.mjs`, jiti-loaded like
-  pi loads it) covering the row format through pi's own status
-  sanitizer, quota-window parsing, and the fetch/lifecycle behavior
-- the title-screen pi extension: same treatment
-  (`scripts/test-title-screen.mjs`) — art geometry (small fixed indent,
+  runbook and code review skills, and package-update prompt and provider-usage
+  extensions: apply removes installed copies on upgrades without touching
+  unrelated user skills, extensions, credentials, or the local runbook
+- Pi's rendered OpenRouter default and the order and thinking levels of the
+  three scoped models (offline; not an account-access check)
+- the title-screen pi extension: installed into the scratch HOME and checked by
+  `scripts/test-title-screen.mjs` — art geometry (small fixed indent,
   compact narrow fallback, width independence, the section-header role),
   caption variants pi can actually produce, re-install on every
   session_start reason (pi resets extension UI on each rebind), and the
-  tui-only command guards — plus the orphan-hex scan now covers both pi
-  extensions (no hardcoded colors)
+  tui-only command guards — plus the orphan-hex scan covers the extension
+  (no hardcoded colors)
 
 CI runs tier 1 on `macos-latest` with no Ghostty installed — the theme
 mirror is committed in the repo, so a green run

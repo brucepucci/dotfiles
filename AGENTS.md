@@ -8,8 +8,8 @@ or anything else that reads the cross-agent AGENTS.md convention).
 A chezmoi-managed dotfiles repo for an agent-focused terminal workflow:
 ttt, the zsh shell shared by every terminal and SSH session, Ghostty
 (theme + SSH terminfo), Git tooling (delta, lazygit), tmux (detachable
-sessions), Herdr desktop/core, and the pi coding agent (GPT-6 via
-ChatGPT/Codex by default, with Z.ai/GLM also available).
+sessions), Herdr desktop/core, and the pi coding agent (Mistral 5 Flash by
+default, with three scoped models via OpenRouter).
 
 `docs/` at the repo root (never installed -- see `.chezmoiignore`) holds one
 page per tool plus `docs/developing.md`, the long-form maintainer guide:
@@ -113,10 +113,6 @@ dot_pi/agent/              # keybindings.json — word navigation/deletion defau
                             # settings.json.tmpl + themes/dotfiles-{light,dark}
                             # .json.tmpl — the pi TUI's themes, generated from
                             # the active themes' roles (stable file names);
-                            # extensions/provider-usage.ts — a
-                            # footer row with plan quota (z.ai, Claude Pro
-                            # OAuth, ChatGPT/Codex OAuth) and output tok/s
-                            # for the active provider;
                             # extensions/title-screen.ts — the startup splash:
                             # the pi logo mark in the output-text color
                             # (the text role — the dotfiles themes map it
@@ -167,11 +163,9 @@ core.
 
 **Secrets never go in this repo.** They live in `~/.zsh/secrets.zsh`
 (`private_dot_zsh/secrets.example.zsh` is the template; the real file is in
-`.chezmoiignore`). That includes the Z.ai key: `ZAI_API_KEY`. The default
-ChatGPT/Codex provider is authenticated through pi's `/login`, which stores
-provider credentials in `~/.pi/agent/auth.json` — unmanaged, never
-committed. `/login` also supports Z.ai as an alternative to the environment
-variable.
+`.chezmoiignore`). Use `/login openrouter` in Pi; it stores credentials in
+`~/.pi/agent/auth.json` — unmanaged, never committed. Manage privacy and
+billing in OpenRouter, not in the dotfiles.
 
 **Editor: ttt.** Use `ttt-editor` as a single executable for callers that
 must wait. Manage one indexed theme and patch only `settings.json`'s `theme`

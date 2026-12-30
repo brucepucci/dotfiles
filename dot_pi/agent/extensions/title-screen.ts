@@ -99,8 +99,7 @@ function makeHeader(theme: Theme, caption: { model?: string; effort?: string }) 
 			// the logo: one color for every row, at the small left indent
 			for (const row of ART) {
 				// fg is a prototype method reading this.fgColors -- always
-				// called on the receiver, never extracted (an unbound call
-				// throws; same trap the provider-usage harness polices).
+				// called on the receiver because an unbound call throws.
 				lines.push(pad + theme.fg(BLOCK_COLOR, row));
 			}
 			// the caption: model always when there is one; effort only for

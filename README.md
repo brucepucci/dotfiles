@@ -4,8 +4,8 @@ A chezmoi-managed terminal setup for an **agent-first** workflow:
 [`ttt`](https://github.com/eugenioenko/ttt) for editing, Git/delta and lazygit
 for review, and one zsh shell shared by every terminal and SSH session.
 Ghostty, tmux, and Herdr desktop/core keep that workflow portable. The
-[pi](https://github.com/earendil-works/pi) coding agent uses GPT-6.1 Terra with
-medium reasoning through ChatGPT/Codex by default, with Z.ai's GLM as an alternative.
+[pi](https://github.com/earendil-works/pi) coding agent defaults to Mistral 5
+Flash at max thinking and cycles through three models via OpenRouter.
 
 **Scope: a Mac, and only a Mac.** One install target — a Mac with Homebrew
 and zsh. The one remote story is being SSH'd **into** the Mac: every
@@ -97,23 +97,19 @@ brew bundle --file="$(chezmoi source-path)/Brewfile"
 # 4. Apply dotfiles, including the three personal Pi skills.
 chezmoi apply
 
-# 5. Optional secrets (never in git), for Z.ai and other tools:
+# 5. Optional secrets for other tools (never in git):
 cp ~/.zsh/secrets.example.zsh ~/.zsh/secrets.zsh
 chmod 600 ~/.zsh/secrets.zsh
-ttt ~/.zsh/secrets.zsh       # optional ZAI_API_KEY (https://z.ai), GITHUB_TOKEN, ...
-#    pi's default ChatGPT/Codex provider is authenticated in pi with
-#    `/login` -> choose ChatGPT/Codex. For the Z.ai alternative, set
-#    ZAI_API_KEY or choose Z.ai in `/login`; gh uses its own hosts.yml.
+ttt ~/.zsh/secrets.zsh       # optional GITHUB_TOKEN, etc.; gh has its own auth store
 ```
 
-Then open Ghostty and run `ttt` — or `pi` and use `/login` → ChatGPT/Codex
-to authenticate the default provider. For Herdr, open the app and click
-**Install it for me** in first-launch onboarding to install core, then
-verify `hc --version`. The cask does not install core; ongoing app/core
-updates use the vendor app's update UI. See [docs/herdr.md](docs/herdr.md).
-Z.ai remains available by setting
-`ZAI_API_KEY` or choosing Z.ai in `/login`. From here on, every change is
-an edit in this repo plus `chezmoi apply`.
+Then open Ghostty and run `ttt` — or start `pi` and run `/login openrouter`
+to authenticate. See [docs/pi.md](docs/pi.md#model-cycle) for the model cycle.
+For Herdr, open the app and click **Install it for me** in first-launch
+onboarding to install core, then verify `hc --version`. The cask does not
+install core; ongoing app/core updates use the vendor app's update UI. See
+[docs/herdr.md](docs/herdr.md). From here on, every managed change is an edit
+in this repo plus `chezmoi apply`.
 
 > **Step 1 is required.** This repo and `ssh-setup` are private. Authenticate
 > a GitHub account with repo access using `gh auth login`, then configure Git's

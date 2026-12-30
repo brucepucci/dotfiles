@@ -73,9 +73,8 @@
 #      select an ANSI theme without changing other preferences or replacing links;
 #      retire only shipped Neovim files, not user config or runtime
 #
-#  22. the former global runbook, retired code review skill and update extension:
-#      absent on fresh installs; apply removes old installed copies without
-#      touching unrelated user skills or extensions
+#  22. retired global skills and extensions: absent on fresh installs;
+#      apply removes old installed copies without touching unrelated user files
 #
 #  23. personal skills: native install without a checkout; one-time removal of
 #      legacy links, conflict handling, and explicit-only Pi discovery
@@ -381,13 +380,22 @@ for t in dotfiles-light dotfiles-dark; do
   [[ -f "$NEWHOME/.pi/agent/themes/$t.json" ]] \
     || die "pi theme $t.json missing from ~/.pi/agent/themes"
 done
-# pi extensions: installed, and their unit harnesses pass (pure helpers +
-# lifecycle against a fake pi; provider-usage through pi's own status
-# sanitizer, title-screen through a fake Theme with receiver mechanics).
-[[ -f "$NEWHOME/.pi/agent/extensions/provider-usage.ts" ]] \
-  || die "provider-usage.ts missing from ~/.pi/agent/extensions"
-node "$SOURCE/scripts/test-provider-usage.mjs" \
-  || die "provider-usage unit harness failed"
+# Pi's native startup defaults and ordered model/thinking cycle.
+python3 - "$NEWHOME/.pi/agent/settings.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+settings = json.loads(Path(sys.argv[1]).read_text())
+assert settings['defaultProvider'] == 'openrouter'
+assert settings['defaultModel'] == 'mistralai/mistral-5-flash'
+assert settings['defaultThinkingLevel'] == 'medium'
+assert settings['enabledModels'] == [
+    'openrouter/mistralai/mistral-5-flash:max',
+    'openrouter/openai/gpt-6.2-sol:medium',
+    'openrouter/anthropic/claude-opus-5.6:high',
+], 'Pi model scope, order, or thinking levels drifted'
+PY
+# Pi title-screen: installed, with its offline lifecycle harness.
 [[ -f "$NEWHOME/.pi/agent/extensions/title-screen.ts" ]] \
   || die "title-screen.ts missing from ~/.pi/agent/extensions"
 node "$SOURCE/scripts/test-title-screen.mjs" \
@@ -445,7 +453,6 @@ themeget "$DTHEME" roles.bg >/dev/null \
 palhex="$(python3 "$SOURCE/scripts/theme.py" --hexes "$LTHEME" "$DTHEME")"
 for f in "$NEWHOME/.pi/agent/themes/dotfiles-light.json" \
          "$NEWHOME/.pi/agent/themes/dotfiles-dark.json" \
-         "$NEWHOME/.pi/agent/extensions/provider-usage.ts" \
          "$NEWHOME/.pi/agent/extensions/title-screen.ts" \
          "$NEWHOME/.config/zsh/ps1.zsh" \
          "$NEWHOME/.config/ghostty/config" \
@@ -1031,23 +1038,28 @@ diff -qr "$WORK/agents-before-retirement" "$NEWHOME/.agents" \
   || die "chezmoi file diff is not empty after skill cleanup"
 ok "former global skills removed; local runbook and unrelated user skills preserved"
 
-step "retired package-update extension: fresh install and upgrade cleanup"
-UPDATE_TARGET="$NEWHOME/.pi/agent/extensions/package-update-prompt.ts"
-USER_EXTENSION="$NEWHOME/.pi/agent/extensions/user-extension.ts"
-[[ ! -e "$UPDATE_TARGET" ]] || die "retired extension present on fresh install"
-printf 'old extension\n' > "$UPDATE_TARGET"
-printf 'user-owned extension\n' > "$USER_EXTENSION"
-chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
-[[ ! -e "$UPDATE_TARGET" ]] || die "apply did not remove the retired extension"
-grep -qxF 'user-owned extension' "$USER_EXTENSION" \
-  || die "apply changed an unrelated user extension"
-for extension in provider-usage title-screen; do
-  [[ -f "$NEWHOME/.pi/agent/extensions/$extension.ts" ]] \
-    || die "apply removed the $extension extension"
+step "retired Pi extensions: fresh install and upgrade cleanup"
+EXTENSIONS="$NEWHOME/.pi/agent/extensions"
+AUTH_TARGET="$NEWHOME/.pi/agent/auth.json"
+[[ ! -e "$AUTH_TARGET" ]] || die "apply installed Pi credentials"
+for extension in package-update-prompt provider-usage; do
+  [[ ! -e "$EXTENSIONS/$extension.ts" ]] || die "$extension present on fresh install"
+  printf 'old extension\n' > "$EXTENSIONS/$extension.ts"
 done
+printf 'user-owned extension\n' > "$EXTENSIONS/user-extension.ts"
+printf '{"openai-codex":{"type":"api_key","key":"test-only"}}\n' > "$WORK/pi-auth.json"
+cp "$WORK/pi-auth.json" "$AUTH_TARGET"
+chezmoi --source "$SOURCE" --destination "$NEWHOME" apply
+for extension in package-update-prompt provider-usage; do
+  [[ ! -e "$EXTENSIONS/$extension.ts" ]] || die "apply did not remove $extension"
+done
+grep -qxF 'user-owned extension' "$EXTENSIONS/user-extension.ts" \
+  || die "apply changed an unrelated user extension"
+[[ -f "$EXTENSIONS/title-screen.ts" ]] || die "apply removed the title-screen extension"
+cmp -s "$WORK/pi-auth.json" "$AUTH_TARGET" || die "apply changed Pi credentials"
 [[ -z "$(chezmoi --source "$SOURCE" --destination "$NEWHOME" diff --exclude=scripts)" ]] \
   || die "chezmoi file diff is not empty after extension cleanup"
-ok "retired extension removed; managed and unrelated user extensions preserved"
+ok "retired extensions removed; title screen, user extensions, and credentials preserved"
 
 step "retired Pi permission policy"
 POLICY_DIR="$NEWHOME/.pi/agent/extensions/pi-permission-system"

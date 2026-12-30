@@ -14,8 +14,7 @@
 // before each rebind, so skipping one strands the stock header -- but
 // never outside the tui), and both commands. Theme#fg is faked as a
 // prototype method reading the receiver, the same call mechanics as
-// pi's own Theme -- an unbound extraction throws, so the fake catches
-// it (see test-provider-usage.mjs).
+// pi's own Theme, so the fake catches unbound calls.
 //
 // Run directly (node scripts/test-title-screen.mjs) or via smoke-test.sh.
 // jiti is resolved from pi's install so the TypeScript extension loads
