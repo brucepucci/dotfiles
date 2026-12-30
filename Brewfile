@@ -42,8 +42,8 @@ brew "fastfetch"            # banner in ~/.zshrc (guarded, optional)
 # lands second leaves the other shadowed or the symlink gone entirely.
 # Unpinned = latest, matching the brew entries; `pi --version` shows what
 # landed. Config and model defaults come from chezmoi
-# (~/.pi/agent/settings.json); the Z.ai API key lives in ~/.zsh/secrets.zsh
-# with the other secrets -- see README, new-machine step 5.
+# (~/.pi/agent/settings.json). For OpenRouter sign-in, see
+# docs/pi.md#model-cycle.
 brew "pi-coding-agent"
 
 # --- remote session continuity --------------------------------------------

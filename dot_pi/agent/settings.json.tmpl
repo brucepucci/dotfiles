@@ -1,15 +1,15 @@
 {{ $mode := output (joinPath .chezmoi.sourceDir "scripts" "theme.py") "--setting" "theme" | trim -}}
+{{/* Single-character globs stop Pi from fuzzy-matching unavailable models. */ -}}
 {
   "lastChangelogVersion": "1.4.0",
   "theme": "{{ if eq $mode "system" }}dotfiles-light/dotfiles-dark{{ else if eq $mode "light" }}dotfiles-light{{ else }}dotfiles-dark{{ end }}",
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.1-terra",
+  "defaultProvider": "openrouter",
+  "defaultModel": "mistralai/mistral-5-flash",
   "defaultThinkingLevel": "medium",
   "enabledModels": [
-    "openai-codex/gpt-6-luna:max",
-    "openai-codex/gpt-6.1-terra:medium",
-    "openai-codex/gpt-6.2-sol:high",
-    "openai-codex/gpt-6.2-astra:high"
+    "openrouter/mistralai/mistral-5-flas[h]:max",
+    "openrouter/openai/gpt-6.2-so[l]:medium",
+    "openrouter/anthropic/claude-opus-5.[6]:high"
   ],
   "packages": [
     "npm:@tintinweb/pi-subagents",

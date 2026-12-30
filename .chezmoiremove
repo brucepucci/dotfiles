@@ -9,8 +9,9 @@
 # Retire the permission policy without removing review logs or other user files.
 .pi/agent/extensions/pi-permission-system/config.json
 
-# Retire the package-update prompt extension on existing installs.
+# Retire the package-update prompt and provider-usage extensions on existing installs.
 .pi/agent/extensions/package-update-prompt.ts
+.pi/agent/extensions/provider-usage.ts
 
 # The runbook now lives in this repo's .agents/skills/, not in user scope.
 .pi/agent/skills/chezmoi-runbook
