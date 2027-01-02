@@ -8,8 +8,8 @@ or anything else that reads the cross-agent AGENTS.md convention).
 A chezmoi-managed dotfiles repo for an agent-focused terminal workflow:
 ttt, the zsh shell shared by every terminal and SSH session, Ghostty
 (theme + SSH terminfo), Git tooling (delta, lazygit), tmux (detachable
-sessions), Herdr desktop/core, and the pi coding agent (Mistral 5 Flash by
-default, with three scoped models via OpenRouter).
+sessions), Herdr desktop/core, and the pi coding agent (DeepSeek V4.1 Flash
+1214 by default, with three scoped models via OpenRouter).
 
 `docs/` at the repo root (never installed -- see `.chezmoiignore`) holds one
 page per tool plus `docs/developing.md`, the long-form maintainer guide:

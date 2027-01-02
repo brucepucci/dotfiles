@@ -2,8 +2,8 @@
 
 [`pi`](https://github.com/earendil-works/pi) is the terminal coding agent
 this whole setup orbits: an agent you converse with in the terminal, which
-reads files, runs commands, and edits code. By default it runs Mistral 5
-Flash at max thinking via OpenRouter. Run Pi in one split, with
+reads files, runs commands, and edits code. By default it runs DeepSeek V4.1
+Flash 1214 at max thinking via OpenRouter. Run Pi in one split, with
 [ttt](ttt.md) or [Git/lazygit](git.md) in another for editing or review.
 
 The pieces, kept deliberately separate:
@@ -36,10 +36,10 @@ targetless runs, and unlisted flags.
 ```json
 {
   "defaultProvider": "openrouter",
-  "defaultModel": "mistralai/mistral-5-flash",
-  "defaultThinkingLevel": "medium",
+  "defaultModel": "deepseek/deepseek-v4.1-flash-1214",
+  "defaultThinkingLevel": "max",
   "enabledModels": [
-    "openrouter/mistralai/mistral-5-flas[h]:max",
+    "openrouter/deepseek/deepseek-v4.1-flash-121[4]:max",
     "openrouter/openai/gpt-6.2-so[l]:medium",
     "openrouter/anthropic/claude-opus-5.[6]:high"
   ],
@@ -70,8 +70,8 @@ Then start a fresh Pi process. Set privacy preferences and spending limits in
 OpenRouter; account restrictions can affect which models your key can use.
 
 With the managed settings applied and all three models available, Pi starts
-on Flash at `max`. `Ctrl+P` cycles through Flash (`max`), Sol (`medium`), and
-Opus (`high`) in that order.
+on DeepSeek V4.1 Flash 1214 at `max`. `Ctrl+P` cycles through DeepSeek (`max`),
+Sol (`medium`), and Opus (`high`) in that order.
 The suffixes apply to scoped startup and cycling, not manual `/model`
 selection. The bracketed characters make each entry an exact-match glob,
 so an unavailable model is skipped rather than replaced by a similarly
@@ -214,7 +214,7 @@ one-liner instead of a wrapped block:
   ████████    ████
   ████        ████
   ████        ████
-  mistralai/mistral-5-flash · max
+  deepseek/deepseek-v4.1-flash-1214 · max
 ```
 
 - The glyph is the pi logo mark itself (pi.dev's logo: a squared "P"

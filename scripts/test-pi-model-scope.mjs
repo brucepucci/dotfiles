@@ -9,13 +9,13 @@ import { PI_PACKAGE_DIR } from "./lib/pi-package-dir.mjs";
 const settings = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const provider = "openrouter";
 const expected = [
-  ["mistralai/mistral-5-flash", "max"],
+  ["deepseek/deepseek-v4.1-flash-1214", "max"],
   ["openai/gpt-6.2-sol", "medium"],
   ["anthropic/claude-opus-5.6", "high"],
 ];
 assert.equal(settings.defaultProvider, provider);
 assert.equal(settings.defaultModel, expected[0][0]);
-assert.equal(settings.defaultThinkingLevel, "medium");
+assert.equal(settings.defaultThinkingLevel, "max");
 assert.deepEqual(settings.enabledModels, expected.map(([id, level]) =>
   `${provider}/${id.slice(0, -1)}[${id.at(-1)}]:${level}`));
 
