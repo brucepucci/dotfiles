@@ -145,7 +145,7 @@ the result the way real sessions do. It covers:
   extensions: apply removes installed copies on upgrades without touching
   unrelated user skills, extensions, credentials, or the local runbook
 - Pi's rendered OpenRouter default and the order and thinking levels of the
-  three scoped models. When installed, Pi also checks startup and cycling
+  configured scoped models. When installed, Pi also checks startup and cycling
   offline against its bundled catalog, and its resolver checks that unavailable
   models aren't replaced by similarly named variants
 - the title-screen pi extension: installed into the scratch HOME and checked by

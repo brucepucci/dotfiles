@@ -8,8 +8,8 @@ or anything else that reads the cross-agent AGENTS.md convention).
 A chezmoi-managed dotfiles repo for an agent-focused terminal workflow:
 ttt, the zsh shell shared by every terminal and SSH session, Ghostty
 (theme + SSH terminfo), Git tooling (delta, lazygit), tmux (detachable
-sessions), Herdr desktop/core, and the pi coding agent (Mistral 5 Flash by
-default, with three scoped models via OpenRouter).
+sessions), Herdr desktop/core, and the pi coding agent (configurable default
+and scoped models via OpenRouter).
 
 `docs/` at the repo root (never installed -- see `.chezmoiignore`) holds one
 page per tool plus `docs/developing.md`, the long-form maintainer guide:
@@ -110,9 +110,11 @@ private_dot_config/herdr-app/settings.json.tmpl # telemetry off + generated
                             # other keys/core config/runtime remain unmanaged;
                             # cask herdr-app + explicit core onboarding
 dot_pi/agent/              # keybindings.json — word navigation/deletion defaults;
-                            # settings.json.tmpl + themes/dotfiles-{light,dark}
-                            # .json.tmpl — the pi TUI's themes, generated from
-                            # the active themes' roles (stable file names);
+                            # settings.json.tmpl — model default/scope (format:
+                            # docs/pi.md#model-cycle);
+                            # themes/dotfiles-{light,dark}.json.tmpl — the pi
+                            # TUI's themes, generated from the active themes'
+                            # roles (stable file names);
                             # extensions/title-screen.ts — the startup splash:
                             # the pi logo mark in the output-text color
                             # (the text role — the dotfiles themes map it
