@@ -4,8 +4,10 @@ A chezmoi-managed terminal setup for an **agent-first** workflow:
 [`ttt`](https://github.com/eugenioenko/ttt) for editing, Git/delta and lazygit
 for review, and one zsh shell shared by every terminal and SSH session.
 Ghostty, tmux, and Herdr desktop/core keep that workflow portable. The
-[pi](https://github.com/earendil-works/pi) coding agent defaults to DeepSeek
-V4.1 Flash 1214 at max thinking and cycles through three models via OpenRouter.
+[pi](https://github.com/earendil-works/pi) coding agent uses a configurable
+default model and scoped model cycle via OpenRouter. Edit
+`dot_pi/agent/settings.json.tmpl` to change them; see
+[the Pi guide](docs/pi.md#model-cycle) for the format.
 
 **Scope: a Mac, and only a Mac.** One install target — a Mac with Homebrew
 and zsh. The one remote story is being SSH'd **into** the Mac: every

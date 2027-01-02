@@ -2,9 +2,10 @@
 
 [`pi`](https://github.com/earendil-works/pi) is the terminal coding agent
 this whole setup orbits: an agent you converse with in the terminal, which
-reads files, runs commands, and edits code. By default it runs DeepSeek V4.1
-Flash 1214 at max thinking via OpenRouter. Run Pi in one split, with
-[ttt](ttt.md) or [Git/lazygit](git.md) in another for editing or review.
+reads files, runs commands, and edits code. Its default model and scoped model
+cycle are configured in `dot_pi/agent/settings.json.tmpl` (see
+[Model cycle](#model-cycle)). Run Pi in one split, with [ttt](ttt.md) or
+[Git/lazygit](git.md) in another for editing or review.
 
 The pieces, kept deliberately separate:
 
@@ -33,15 +34,18 @@ targetless runs, and unlisted flags.
 
 ## settings.json (managed)
 
+Model defaults and scope live in `dot_pi/agent/settings.json.tmpl`; edit that
+source file, not the generated `~/.pi/agent/settings.json`. The model fields
+below are a format template: replace each angle-bracket placeholder with a
+real value.
+
 ```json
 {
-  "defaultProvider": "openrouter",
-  "defaultModel": "deepseek/deepseek-v4.1-flash-1214",
-  "defaultThinkingLevel": "max",
+  "defaultProvider": "<provider-id>",
+  "defaultModel": "<model-id>",
+  "defaultThinkingLevel": "<thinking-level>",
   "enabledModels": [
-    "openrouter/deepseek/deepseek-v4.1-flash-121[4]:max",
-    "openrouter/openai/gpt-6.2-so[l]:medium",
-    "openrouter/anthropic/claude-opus-5.[6]:high"
+    "<provider-id>/<model-pattern>:<thinking-level>"
   ],
   "theme": "dotfiles-light/dotfiles-dark",
   "packages": [
@@ -51,6 +55,15 @@ targetless runs, and unlisted flags.
 }
 ```
 
+- `defaultProvider` is the provider ID. `defaultModel` is the model ID exactly
+  as the provider reports it, without an added provider prefix or thinking
+  suffix. `defaultThinkingLevel` accepts `off`, `minimal`, `low`, `medium`,
+  `high`, `xhigh`, or `max`; choose a level the model supports.
+- `enabledModels` is an ordered array of
+  `<provider-id>/<model-pattern>:<thinking-level>` strings. The array order is
+  the `Ctrl+P` cycle order, and the suffix sets the thinking level for that
+  scoped entry. This repo includes the suffix explicitly; without it,
+  `defaultThinkingLevel` is the fallback.
 - `theme` renders the generated pair (`dotfiles-light/dotfiles-dark`) when
   the mode is `system`, or the single matching theme when pinned. The
   names are stable across theme swaps — changing `light_theme` in
@@ -69,16 +82,28 @@ in your browser, or choose the API-key option for a key you already have.
 Then start a fresh Pi process. Set privacy preferences and spending limits in
 OpenRouter; account restrictions can affect which models your key can use.
 
-With the managed settings applied and all three models available, Pi starts
-on DeepSeek V4.1 Flash 1214 at `max`. `Ctrl+P` cycles through DeepSeek (`max`),
-Sol (`medium`), and Opus (`high`) in that order.
-The suffixes apply to scoped startup and cycling, not manual `/model`
-selection. The bracketed characters make each entry an exact-match glob,
-so an unavailable model is skipped rather than replaced by a similarly
-named variant. If none match (for example, before OpenRouter sign-in), Pi
-falls back to its normal startup selection and cycles all available models.
-The scope is not an access restriction: other credentials stay untouched,
-and resumed sessions may retain their previous model and thinking level.
+On a fresh session, Pi prefers the first available `enabledModels` entry over
+the saved `defaultProvider`/`defaultModel`. To change the default while using
+a scope, update the default fields and put that model first in
+`enabledModels`. `Ctrl+P` cycles through the available entries in array order.
+A scoped entry's thinking suffix takes precedence over `defaultThinkingLevel`.
+The suffixes do not apply to manual `/model` selection.
+
+To prevent fuzzy matching from selecting a similarly named variant, this repo
+writes each exact model ID as a glob by removing its final character and
+appending that character in square brackets. Bracket only the final character,
+immediately before the thinking suffix:
+
+```text
+<provider-id>/<model-id-without-final-character>[<final-character>]:<thinking-level>
+```
+
+An unavailable exact match is skipped rather than replaced by a similarly
+named variant. If no entries match (for example, before provider sign-in), Pi
+falls back to its normal startup selection, including the saved default, and
+cycles all available models. The scope is not an access restriction: other
+credentials stay untouched, and resumed sessions may retain their previous
+model and thinking level.
 
 ## Packages (npm extensions)
 
@@ -214,7 +239,7 @@ one-liner instead of a wrapped block:
   ████████    ████
   ████        ████
   ████        ████
-  deepseek/deepseek-v4.1-flash-1214 · max
+  <model-id> · <thinking-level>
 ```
 
 - The glyph is the pi logo mark itself (pi.dev's logo: a squared "P"
